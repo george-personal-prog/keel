@@ -18,7 +18,10 @@ import {
   progress,
   replaceExercise,
   setLoad,
+  skipConditioning,
+  skipExercise,
   suggestedLoad,
+  targetSplitOf,
   updateSet,
   type Draft,
   type DraftExercise,
@@ -27,7 +30,7 @@ import { componentText, kg, mmss, parseMmss, wodMeta } from '../app/format';
 import { discardDraft, finishSession, saveDraft, swapForBlock, type AppData } from '../data/store';
 import { Button, Capsule, IconButton, RirChips, Segmented, Sheet, Stepper, Toast, Waterline } from '../ui/components';
 import { haptic } from '../ui/haptics';
-import { IconCheck, IconClose, IconHeart, IconNote, IconPlus, IconSwap, IconTimer } from '../ui/icons';
+import { IconCheck, IconClose, IconHeart, IconNote, IconPlus, IconSkip, IconSwap, IconTimer } from '../ui/icons';
 import { useWakeLock } from '../app/pwa';
 import './logger.css';
 
@@ -216,34 +219,68 @@ export function Logger({ data, draft: initial, onClose, onFinished }: { data: Ap
               commit(addSet(draft, exIdx));
             }}
             onSwap={() => setSwapIdx(exIdx)}
+            onSkip={(skipped) => {
+              haptic();
+              const d = skipExercise(draft, exIdx, skipped);
+              commit(skipped ? { ...d, rest: undefined } : d);
+              setOpenRir(null);
+              if (skipped) setFocus(nextOpenSet(d));
+            }}
           />
         ))}
 
         {p.conditioning && draft.conditioning && (
-          <section className={`lg-wod ${draft.conditioning.done ? 'is-done' : ''}`}>
+          <section className={`lg-wod ${draft.conditioning.done ? 'is-done' : ''} ${draft.conditioning.skipped ? 'is-skipped' : ''}`}>
             <div className="lg-card-top">
               <Capsule tone="sea">{p.conditioning.format === 'test' ? 'Test' : p.conditioning.benchmark ? 'Benchmark' : wodMeta(p.conditioning)}</Capsule>
               {draft.conditioning.done && <Capsule tone="ok">Logged</Capsule>}
+              {draft.conditioning.skipped && <Capsule>Skipped</Capsule>}
             </div>
             <h2 className="display lg-wod-name">{p.conditioning.name}</h2>
-            <div className="wod-structure">{p.conditioning.structure}</div>
-            <ul className="wod-components">
-              {p.conditioning.components.map((c, i) => (
-                <li key={i}>
-                  <span>
-                    {componentText(c)}
-                    {c.note && <span className="faint"> · {c.note}</span>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {p.conditioning.target && <div className="wod-target">{p.conditioning.target}</div>}
-            <Button variant={draft.conditioning.done ? 'secondary' : 'sea'} size="lg" block onClick={() => {
-              setWodSeq((n) => n + 1);
-              setSheet('wod');
-            }} style={{ marginTop: 16 }}>
-              {draft.conditioning.done ? 'Edit score' : 'Log score'}
-            </Button>
+            {draft.conditioning.skipped ? (
+              <Button variant="ghost" onClick={() => commit(skipConditioning(draft, false))}>
+                Undo skip
+              </Button>
+            ) : (
+              <>
+                <div className="wod-structure">{p.conditioning.structure}</div>
+                <ul className="wod-components">
+                  {p.conditioning.components.map((c, i) => (
+                    <li key={i}>
+                      <span>
+                        {componentText(c)}
+                        {c.note && <span className="faint"> · {c.note}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {p.conditioning.target && <div className="wod-target">{p.conditioning.target}</div>}
+                <div className="lg-wod-actions">
+                  <Button
+                    variant={draft.conditioning.done ? 'secondary' : 'sea'}
+                    size="lg"
+                    onClick={() => {
+                      setWodSeq((n) => n + 1);
+                      setSheet('wod');
+                    }}
+                  >
+                    {draft.conditioning.done ? 'Edit' : p.conditioning.scoreType === 'watts' ? 'Log intervals' : 'Log score'}
+                  </Button>
+                  {!draft.conditioning.done && (
+                    <Button
+                      size="lg"
+                      icon={<IconSkip size={18} />}
+                      onClick={() => {
+                        haptic();
+                        commit(skipConditioning(draft, true));
+                      }}
+                    >
+                      Skip
+                    </Button>
+                  )}
+                </div>
+              </>
+            )}
           </section>
         )}
 
@@ -286,9 +323,9 @@ export function Logger({ data, draft: initial, onClose, onFinished }: { data: Ap
         open={sheet === 'wod'}
         draft={draft}
         onClose={() => setSheet(null)}
-        onSave={(score, hr) => {
+        onSave={(score, hr, feel) => {
           haptic('success');
-          commit({ ...draft, conditioning: { score, hr, done: true } });
+          commit({ ...draft, conditioning: { score, hr, feel, done: true } });
           setSheet(null);
         }}
       />
@@ -347,6 +384,7 @@ function ExerciseCard({
   onToggleRir,
   onAddSet,
   onSwap,
+  onSkip,
 }: {
   ex: DraftExercise;
   exIdx: number;
@@ -362,16 +400,18 @@ function ExerciseCard({
   onToggleRir: (setIdx: number) => void;
   onAddSet: () => void;
   onSwap: () => void;
+  onSkip: (skipped: boolean) => void;
 }) {
   const e = ex.prescription;
   const m = getMovement(e.movementId);
   const allDone = ex.sets.every((s) => s.done);
   const anyDone = ex.sets.some((s) => s.done);
+  const skipped = !!ex.skipped;
   const loaded = !['bodyweight', 'none', 'erg'].includes(m.loadType);
   const loadUnit = m.loadType === 'weighted-bodyweight' ? '+kg' : 'kg';
 
   return (
-    <section ref={refCb} className={`lg-card ${allDone ? 'is-done' : ''} ${e.group ? 'in-group' : ''} ${groupStart ? 'group-start' : ''} ${groupEnd ? 'group-end' : ''}`}>
+    <section ref={refCb} className={`lg-card ${allDone ? 'is-done' : ''} ${skipped ? 'is-skipped' : ''} ${e.group ? 'in-group' : ''} ${groupStart ? 'group-start' : ''} ${groupEnd ? 'group-end' : ''}`}>
       {groupStart && <div className="lg-group-label eyebrow">Superset {e.group}</div>}
       <div className="lg-card-top">
         <Capsule tone={e.role === 'weak-point' ? 'signal' : 'default'}>{e.label}</Capsule>
@@ -380,18 +420,31 @@ function ExerciseCard({
           <IconTimer size={14} /> {mmss(e.restSec)}
         </span>
         <span style={{ flex: 1 }} />
-        {!anyDone && e.swapOptions.length > 0 && (
+        {skipped && <Capsule>{anyDone ? 'Rest skipped' : 'Skipped'}</Capsule>}
+        {!anyDone && !skipped && e.swapOptions.length > 0 && (
           <IconButton label={`Swap ${e.movementName}`} onClick={onSwap}>
             <IconSwap size={20} />
           </IconButton>
         )}
+        {!allDone && !skipped && (
+          <IconButton label={anyDone ? `Skip remaining sets of ${e.movementName}` : `Skip ${e.movementName}`} onClick={() => onSkip(true)}>
+            <IconSkip size={20} />
+          </IconButton>
+        )}
       </div>
       <h2 className="lg-name">{e.movementName}</h2>
-      <p className="lg-why">{e.why}</p>
+      {skipped && (
+        <div className="lg-skipped">
+          <span>{anyDone ? 'Remaining sets skipped. Logged sets still count.' : 'Skipped today. It won’t affect your progression.'}</span>
+          <button onClick={() => onSkip(false)}>Undo</button>
+        </div>
+      )}
+      {!skipped && <p className="lg-why">{e.why}</p>}
       {e.technique && <p className="lg-technique">{e.sets[e.sets.length - 1].note}</p>}
 
       <div className="lg-sets">
         {ex.sets.map((s, setIdx) => {
+          if (skipped && !s.done) return null;
           const isCurrent = current?.exIdx === exIdx && current.setIdx === setIdx;
           const showRir = s.done && openRir?.exIdx === exIdx && openRir.setIdx === setIdx;
           const rirOff = s.done && s.rir != null && s.rir !== s.prescribed.targetRir;
@@ -447,9 +500,9 @@ function ExerciseCard({
           );
         })}
       </div>
-      <button className="lg-add" onClick={onAddSet}>
+      {!skipped && <button className="lg-add" onClick={onAddSet}>
         <IconPlus size={16} /> Add set
-      </button>
+      </button>}
     </section>
   );
 }
@@ -554,6 +607,9 @@ function EditSetSheet({
       }
       footer={
         <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
           <Button onClick={() => save(false)}>Save</Button>
           {!s.done && (
             <Button variant="primary" onClick={() => save(true)}>
@@ -634,7 +690,9 @@ function SwapBody({ ex, onSwap }: { ex: DraftExercise; onSwap: (id: string, scop
 
 // ==================================================================== WOD score
 
-function WodSheet({ open, draft, onClose, onSave }: { open: boolean; draft: Draft; onClose: () => void; onSave: (score: WodScore, hr?: HeartRateEntry) => void }) {
+type Feel = 'easy' | 'right' | 'hard';
+
+function WodSheet({ open, draft, onClose, onSave }: { open: boolean; draft: Draft; onClose: () => void; onSave: (score: WodScore, hr?: HeartRateEntry, feel?: Feel) => void }) {
   const w = draft.prescription.conditioning;
   const prev = draft.conditioning;
   // Initialised from any saved score; the parent remounts this sheet (key) each time it opens.
@@ -652,10 +710,12 @@ function WodSheet({ open, draft, onClose, onSave }: { open: boolean; draft: Draf
   const [max, setMax] = useState(prev?.hr?.max?.toString() ?? '');
   const [zones, setZones] = useState<string[]>(prev?.hr?.zonesSec ? prev.hr.zonesSec.map((z) => String(Math.round(z / 60))) : ['', '', '', '', '']);
   const [showZones, setShowZones] = useState(!!prev?.hr?.zonesSec);
+  const [feel, setFeel] = useState<Feel>(prev?.feel ?? 'right');
 
   if (!w) return null;
   const isIntervals = w.format === 'intervals' && !!w.intervals;
   const paceSplits = isIntervals && w.scoreType === 'time';
+  const wattSplits = isIntervals && w.scoreType === 'watts';
   const num = (t: string) => (t.trim() === '' ? undefined : Number(t));
 
   const save = () => {
@@ -663,7 +723,7 @@ function WodSheet({ open, draft, onClose, onSave }: { open: boolean; draft: Draf
     if (isIntervals) {
       const parsed = splits.map((x) => (paceSplits ? parseMmss(x) : num(x))).filter((x): x is number => x != null && Number.isFinite(x));
       if (parsed.length) score.splits = parsed;
-      if (!paceSplits && parsed.length) score.calories = parsed.reduce((a, b) => a + b, 0);
+      if (!paceSplits && !wattSplits && parsed.length) score.calories = parsed.reduce((a, b) => a + b, 0);
     } else {
       if (w.scoreType === 'time') score.timeSec = parseMmss(time);
       if (w.scoreType === 'rounds-reps') {
@@ -680,7 +740,7 @@ function WodSheet({ open, draft, onClose, onSave }: { open: boolean; draft: Draf
     if (num(max)) hr.max = num(max);
     const z = zones.map((x) => (num(x) ?? 0) * 60);
     if (z.some((x) => x > 0)) hr.zonesSec = z;
-    onSave(score, Object.keys(hr).length ? hr : undefined);
+    onSave(score, Object.keys(hr).length ? hr : undefined, wattSplits ? feel : undefined);
   };
 
   return (
@@ -690,7 +750,7 @@ function WodSheet({ open, draft, onClose, onSave }: { open: boolean; draft: Draf
       title={w.name}
       footer={
         <Button variant="sea" size="lg" onClick={save}>
-          Save score
+          Save
         </Button>
       }
     >
@@ -698,14 +758,14 @@ function WodSheet({ open, draft, onClose, onSave }: { open: boolean; draft: Draf
         {isIntervals ? (
           <div>
             <div className="eyebrow" style={{ marginBottom: 8 }}>
-              {paceSplits ? 'Pace per round (mm:ss /500 m)' : 'Calories per round'}
-              {w.intervals?.target ? ` · target ${w.intervals.target}` : ''}
+              {paceSplits ? 'Pace per round (mm:ss /500 m)' : wattSplits ? 'Average watts per rep (optional)' : 'Calories per round'}
+              {wattSplits ? (targetSplitOf(w.target) ? ` · target ${targetSplitOf(w.target)} W` : '') : w.intervals?.target ? ` · target ${w.intervals.target}` : ''}
             </div>
             <div className="lg-splits">
               {splits.map((v, i) => (
                 <label key={i} className="lg-field">
                   <span>R{i + 1}</span>
-                  <input inputMode={paceSplits ? 'text' : 'numeric'} placeholder={paceSplits ? '1:45' : '15'} value={v} onChange={(e) => setSplits(splits.map((x, j) => (j === i ? e.target.value : x)))} />
+                  <input inputMode={paceSplits ? 'text' : 'numeric'} placeholder={paceSplits ? '1:45' : wattSplits ? String(targetSplitOf(w.target) ?? 200) : '15'} value={v} onChange={(e) => setSplits(splits.map((x, j) => (j === i ? e.target.value : x)))} />
                 </label>
               ))}
             </div>
@@ -767,6 +827,24 @@ function WodSheet({ open, draft, onClose, onSave }: { open: boolean; draft: Draf
               { value: 'scaled', label: 'Scaled' },
             ]}
           />
+        )}
+
+        {wattSplits && (
+          <div>
+            <div className="eyebrow" style={{ marginBottom: 8 }}>
+              How did the reps feel?
+            </div>
+            <Segmented
+              label="How it felt"
+              value={feel}
+              onChange={setFeel}
+              options={[
+                { value: 'easy', label: 'Easy' },
+                { value: 'right', label: 'About right' },
+                { value: 'hard', label: 'Too hard' },
+              ]}
+            />
+          </div>
         )}
 
         <div>

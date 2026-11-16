@@ -160,7 +160,10 @@ export function perform(a: Athlete, p: SessionPrescription, date: string): Sessi
           benchmark: c.benchmark,
           durationMin: c.durationMin,
           hr: { avg: 158, max: 176 },
-          score: c.id === 'test:row-2k' ? { timeSec: 400 } : c.id === 'test:air-bike-10' ? { calories: 180 } : c.id === 'test:ski-1k' ? { timeSec: 220 } : { timeSec: 420 },
+          ...(c.id.startsWith('vo2:') ? { targetSplit: Number(c.target?.match(/(\d+) W/)?.[1]) || undefined, feel: 'right' as const } : {}),
+          score: c.id.startsWith('vo2:')
+            ? { splits: Array.from({ length: c.intervals?.rounds ?? 4 }, () => Number(c.target?.match(/(\d+) W/)?.[1]) || 200) }
+            : c.id === 'test:row-2k' ? { timeSec: 400 } : c.id === 'test:air-bike-10' ? { calories: 180 } : c.id === 'test:ski-1k' ? { timeSec: 220 } : { timeSec: 420 },
         }
       : undefined,
   };

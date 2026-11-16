@@ -161,6 +161,10 @@ export interface Settings {
   /** Warm-up style: ramp sets of the first lift, or a short general prep. */
   warmupStyle: 'ramp' | 'general';
   bodyweightKg?: number;
+  /** Max heart rate (bpm). Unset: the highest max HR logged, else 190. */
+  maxHrBpm?: number;
+  /** Planned training weekdays (0 = Sun … 6 = Sat). Unset: no fixed days. */
+  trainingDays?: number[];
 }
 
 // ---------------------------------------------------------------------------
@@ -221,7 +225,7 @@ export interface ExercisePrescription {
 }
 
 export type WodFormat = 'amrap' | 'for-time' | 'emom' | 'intervals' | 'chipper' | 'test';
-export type ScoreType = 'time' | 'rounds-reps' | 'load' | 'calories' | 'metres' | 'reps';
+export type ScoreType = 'time' | 'rounds-reps' | 'load' | 'calories' | 'metres' | 'reps' | 'watts';
 
 export interface WodComponent {
   movementId: string;
@@ -360,6 +364,8 @@ export interface LoggedConditioning {
   hr?: HeartRateEntry;
   /** Minutes of work (time score for "for time", otherwise the prescribed duration). */
   durationMin?: number;
+  /** How the piece felt (bike intervals): drives progression alongside power and HR. */
+  feel?: 'easy' | 'right' | 'hard';
 }
 
 export interface SessionLog {
@@ -378,6 +384,10 @@ export interface SessionLog {
   durationMin?: number;
   /** Block the session belonged to (UI-recorded from the prescription). */
   blockNumber?: number;
+  /** Exercises deliberately skipped (movement ids). Not failures: progression ignores them. */
+  skippedMovements?: string[];
+  /** The conditioning piece was deliberately skipped. */
+  conditioningSkipped?: boolean;
 }
 
 export type SkipReason = 'motivation' | 'busy' | 'ill' | 'away';

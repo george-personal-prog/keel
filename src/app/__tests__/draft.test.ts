@@ -11,6 +11,8 @@ import {
   nextOpenSet,
   progress,
   setLoad,
+  skipConditioning,
+  skipExercise,
   suggestedLoad,
   targetSplitOf,
   updateSet,
@@ -105,6 +107,44 @@ describe('draft session', () => {
     expect(nextFocus(d, b1, 0)).toEqual({ exIdx: b2, setIdx: 0 });
     d = updateSet(d, b2, 0, { done: true });
     expect(nextFocus(d, b2, 0)).toEqual({ exIdx: b1, setIdx: 1 });
+  });
+
+  it('skipping an exercise resolves it without logging fake sets', () => {
+    let d = draftFor();
+    const n = d.exercises.length;
+    d = skipExercise(d, 0, true);
+    expect(nextOpenSet(d)?.exIdx).toBe(1);
+    d.exercises.forEach((e, i) => i > 0 && e.sets.forEach((_, j) => (d = updateSet(d, i, j, { done: true }))));
+    if (d.conditioning) d = skipConditioning(d, true);
+    expect(isComplete(d)).toBe(true);
+    const log = draftToSessionLog(d, 'x');
+    expect(log.exercises).toHaveLength(n - 1);
+    expect(log.skippedMovements).toEqual([d.exercises[0].prescription.movementId]);
+    expect(log.partial).toBe(false);
+    if (d.conditioning) {
+      expect(log.conditioning).toBeUndefined();
+      expect(log.conditioningSkipped).toBe(true);
+    }
+  });
+
+  it('skipping the rest of an exercise keeps the sets already done', () => {
+    let d = draftFor();
+    d = updateSet(d, 0, 0, { done: true });
+    d = skipExercise(d, 0, true);
+    const log = draftToSessionLog(d, 'x');
+    expect(log.exercises[0].sets).toHaveLength(1);
+    expect(log.skippedMovements).toBeUndefined();
+  });
+
+  it('superset partners that were skipped are passed over', () => {
+    let d = draftFor();
+    const b1 = d.exercises.findIndex((e) => e.prescription.label === 'B1');
+    const b2 = d.exercises.findIndex((e) => e.prescription.label === 'B2');
+    d = skipExercise(d, b2, true);
+    expect(afterSet(d, b1, 0)).toMatchObject({ kind: 'rest' });
+    expect(nextFocus(updateSet(d, b1, 0, { done: true }), b1, 0)).toEqual({ exIdx: b1, setIdx: 1 });
+    // undo restores it
+    expect(afterSet(skipExercise(d, b2, false), b1, 0)).toEqual({ kind: 'partner', label: 'B2' });
   });
 
   it('extra sets can be added', () => {

@@ -314,17 +314,25 @@ export interface IntervalPoint {
   target?: number;
 }
 
-/** Average split per interval session, by interval type (pace: lower is better; cal: higher). */
-export function intervalSeries(history: History): Map<string, { name: string; metric: 'pace' | 'cal'; points: IntervalPoint[] }> {
-  const out = new Map<string, { name: string; metric: 'pace' | 'cal'; points: IntervalPoint[] }>();
+/**
+ * Average split per interval session, by interval type: erg pace (lower is better), calories,
+ * or bike watts for the Norwegian 4×4 family (all variants share one power series; easy
+ * deload/return sessions are left out).
+ */
+export function intervalSeries(history: History): Map<string, { name: string; metric: 'pace' | 'cal' | 'watts'; points: IntervalPoint[] }> {
+  const out = new Map<string, { name: string; metric: 'pace' | 'cal' | 'watts'; points: IntervalPoint[] }>();
   for (const s of sorted(history)) {
     const c = s.conditioning;
-    if (!c || !c.wodId.startsWith('int:') || !c.score.splits?.length) continue;
-    const metric: 'pace' | 'cal' = c.scoreType === 'time' ? 'pace' : 'cal';
+    if (!c || !c.score.splits?.length) continue;
+    const vo2 = c.wodId.startsWith('vo2:');
+    if (!vo2 && !c.wodId.startsWith('int:')) continue;
+    if (c.wodId === 'vo2:easy' || s.deload) continue;
+    const key = vo2 ? 'vo2' : c.wodId;
+    const metric: 'pace' | 'cal' | 'watts' = vo2 ? 'watts' : c.scoreType === 'time' ? 'pace' : 'cal';
     const avg = c.score.splits.reduce((a, b) => a + b, 0) / c.score.splits.length;
-    const row = out.get(c.wodId) ?? { name: c.name, metric, points: [] };
+    const row = out.get(key) ?? { name: vo2 ? 'Norwegian 4×4' : c.name, metric, points: [] };
     row.points.push({ date: s.date, avg, target: c.targetSplit });
-    out.set(c.wodId, row);
+    out.set(key, row);
   }
   return out;
 }

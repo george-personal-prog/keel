@@ -529,3 +529,112 @@ button.hist-row:active {
   justify-content: space-between;
   gap: var(--s2);
 }
+
+/* ------------------------------------------------------------------ week strip & off days */
+.weekstrip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: var(--s3) 0 var(--s2);
+}
+.wk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.wk.is-today {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.wk-letter {
+  font-weight: 650;
+}
+.wk-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+.wk-done .wk-dot { background: var(--ok); box-shadow: none; }
+.wk-planned .wk-dot, .wk-today .wk-dot { box-shadow: inset 0 0 0 2px var(--signal); }
+.wk-today .wk-dot { background: var(--signal); }
+.wk-skipped .wk-dot { background: var(--text-3); box-shadow: none; }
+.wk-missed .wk-dot { box-shadow: inset 0 0 0 2px var(--danger); }
+.wk-rest .wk-dot { box-shadow: none; background: var(--line); width: 4px; height: 4px; margin: 2px 0; }
+
+.missed-card {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  margin-bottom: var(--s3);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.missed-card b {
+  color: var(--text);
+}
+.missed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.missed-chips button {
+  min-height: 40px;
+  padding: 0 var(--s3);
+  border-radius: 999px;
+  background: var(--surface-hi);
+  font-weight: 600;
+  color: var(--text);
+}
+.today-off {
+  padding: var(--s6) 0 var(--s4);
+  animation: screen-in var(--t-slow) var(--ease-out);
+}
+.today-off h1 {
+  font-size: 56px;
+  margin: var(--s3) 0 var(--s2);
+}
+.today-off p {
+  margin: 0 0 var(--s4);
+}
+.today-next-title {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  margin: 4px 0 2px;
+}
+.today-blockend {
+  margin-top: var(--s4) !important;
+  font-size: var(--fs-sm);
+}
+
+.daypicker {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.daypicker button {
+  height: 48px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-weight: 700;
+  color: var(--text-2);
+  transition: background-color var(--t-fast), transform var(--t-fast) var(--ease-spring);
+}
+.daypicker button:active {
+  transform: scale(0.92);
+}
+.daypicker button.is-on {
+  background: var(--signal);
+  color: var(--signal-ink);
+  box-shadow: none;
+}

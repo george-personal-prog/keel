@@ -96,7 +96,6 @@ const OFF_UPPER_PUSH: DayTemplate = {
     { id: 'd1', candidates: TRICEPS, role: 'accessory', scheme: 'hypertrophy', priority: 3, group: 'D', rotate: true },
     { id: 'd2', candidates: LATERALS_B, role: 'weak-point', scheme: 'hypertrophy', priority: 4, group: 'D', rotate: true, weakPoint: 'shoulders', spotlightOnly: true },
   ],
-  conditioning: { emphasis: 'short-intense', formats: ['amrap', 'for-time', 'emom'], minutes: [7, 12], priority: 3 },
 };
 
 const OFF_LOWER_SQUAT: DayTemplate = {
@@ -112,8 +111,9 @@ const OFF_LOWER_SQUAT: DayTemplate = {
     { id: 'd1', candidates: CALF, role: 'accessory', scheme: 'hypertrophy', priority: 4, group: 'D', rotate: true },
     { id: 'd2', candidates: LATERALS_B.slice().reverse(), role: 'weak-point', scheme: 'hypertrophy', priority: 3, group: 'D', rotate: true, weakPoint: 'shoulders' },
     { id: 'd3', candidates: CORE, role: 'accessory', scheme: 'hypertrophy', priority: 4, group: 'D', rotate: true },
+    // Lower days carry no conditioning off-season: spare time goes to fast-recovering delts.
+    { id: 'e', candidates: REAR_A, role: 'weak-point', scheme: 'hypertrophy', priority: 3, rotate: true, weakPoint: 'shoulders' },
   ],
-  conditioning: { emphasis: 'mixed', formats: ['amrap', 'emom', 'for-time'], minutes: [8, 14], priority: 3 },
 };
 
 const OFF_UPPER_PULL: DayTemplate = {
@@ -131,7 +131,6 @@ const OFF_UPPER_PULL: DayTemplate = {
     { id: 'd2', candidates: REAR_B, role: 'weak-point', scheme: 'hypertrophy', priority: 3, group: 'D', rotate: true, weakPoint: 'shoulders' },
     { id: 'e', candidates: PULLDOWN, role: 'weak-point', scheme: 'hypertrophy', priority: 4, rotate: true, weakPoint: 'lats', spotlightOnly: true },
   ],
-  conditioning: { emphasis: 'erg-intervals', formats: ['intervals'], minutes: [8, 12], priority: 3 },
 };
 
 const OFF_LOWER_HINGE: DayTemplate = {
@@ -146,14 +145,14 @@ const OFF_LOWER_HINGE: DayTemplate = {
     { id: 'c1', candidates: HAM_CURL.slice().reverse(), role: 'accessory', scheme: 'hypertrophy', priority: 3, group: 'C', rotate: true },
     { id: 'c2', candidates: REAR_B.slice().reverse(), role: 'weak-point', scheme: 'hypertrophy', priority: 3, group: 'C', rotate: true, weakPoint: 'shoulders' },
     { id: 'c3', candidates: ['toes-to-bar', 'ghd-sit-up', 'ab-wheel'], role: 'accessory', scheme: 'hypertrophy', priority: 4, group: 'C', rotate: true },
+    { id: 'd', candidates: LATERALS_C.slice().reverse(), role: 'weak-point', scheme: 'hypertrophy', priority: 3, rotate: true, weakPoint: 'shoulders' },
   ],
-  conditioning: { emphasis: 'barbell-cycling', formats: ['for-time', 'amrap', 'chipper'], minutes: [10, 15], priority: 3 },
 };
 
 const OFF_ENGINE_DELTS: DayTemplate = {
   id: 'off-engine-delts',
   title: 'Engine · Shoulders',
-  subtitle: 'Aerobic intervals, then a delt and upper-chest pump',
+  subtitle: 'Norwegian 4×4 on the bike plus a delt and upper-chest pump',
   region: 'engine',
   slots: [
     { id: 'a1', candidates: LATERALS_B, role: 'weak-point', scheme: 'hypertrophy', priority: 2, group: 'A', rotate: true, weakPoint: 'shoulders', techniqueEligible: true },
@@ -161,22 +160,20 @@ const OFF_ENGINE_DELTS: DayTemplate = {
     { id: 'a3', candidates: UPPER_FLY.slice().reverse(), role: 'weak-point', scheme: 'hypertrophy', priority: 2, group: 'A', rotate: true, weakPoint: 'upper-chest' },
     { id: 'b', candidates: PULLDOWN, role: 'weak-point', scheme: 'hypertrophy', priority: 3, rotate: true, weakPoint: 'lats' },
   ],
-  conditioning: { emphasis: 'aerobic', formats: ['intervals', 'emom'], minutes: [20, 30], priority: 1 },
 };
 
 const OFF_GYMNASTICS_ARMS: DayTemplate = {
   id: 'off-gymnastics-arms',
   title: 'Gymnastics · Arms',
-  subtitle: 'Bar and ring skill, then arms and delts',
+  subtitle: 'Dips, chin-ups, arms and delts',
   region: 'upper',
   slots: [
-    { id: 'a1', candidates: ['ring-dip', 'bar-dip'], role: 'secondary', scheme: 'hypertrophy', priority: 2, group: 'A', rotate: true, repRange: [8, 15] },
+    { id: 'a1', candidates: ['ring-dip', 'bar-dip'], role: 'primary', scheme: 'hypertrophy', priority: 1, group: 'A', rotate: true, repRange: [8, 15] },
     { id: 'a2', candidates: ['chin-up', 'pull-up'], role: 'weak-point', scheme: 'hypertrophy', priority: 2, group: 'A', rotate: true, weakPoint: 'lats', repRange: [6, 10] },
     { id: 'b1', candidates: LATERALS_C.slice().reverse(), role: 'weak-point', scheme: 'hypertrophy', priority: 2, group: 'B', rotate: true, weakPoint: 'shoulders' },
     { id: 'b2', candidates: BICEPS.slice().reverse(), role: 'accessory', scheme: 'hypertrophy', priority: 3, group: 'B', rotate: true },
     { id: 'b3', candidates: TRICEPS.slice().reverse(), role: 'accessory', scheme: 'hypertrophy', priority: 3, group: 'B', rotate: true },
   ],
-  conditioning: { emphasis: 'gymnastics', formats: ['emom', 'amrap'], minutes: [10, 14], priority: 2 },
 };
 
 const OFF_FULL_A: DayTemplate = {
@@ -192,7 +189,6 @@ const OFF_FULL_A: DayTemplate = {
     { id: 'c2', candidates: HAM_CURL, role: 'accessory', scheme: 'hypertrophy', priority: 3, group: 'C', rotate: true },
     { id: 'c3', candidates: REAR_A, role: 'weak-point', scheme: 'hypertrophy', priority: 4, group: 'C', rotate: true, weakPoint: 'shoulders', spotlightOnly: true },
   ],
-  conditioning: { emphasis: 'short-intense', formats: ['amrap', 'for-time'], minutes: [7, 10], priority: 3 },
 };
 
 const OFF_FULL_B: DayTemplate = {
@@ -208,7 +204,6 @@ const OFF_FULL_B: DayTemplate = {
     { id: 'c2', candidates: UPPER_FLY, role: 'weak-point', scheme: 'hypertrophy', priority: 3, group: 'C', rotate: true, weakPoint: 'upper-chest' },
     { id: 'c3', candidates: LAT_ISO, role: 'weak-point', scheme: 'hypertrophy', priority: 4, group: 'C', rotate: true, weakPoint: 'lats', spotlightOnly: true },
   ],
-  conditioning: { emphasis: 'erg-intervals', formats: ['intervals'], minutes: [8, 12], priority: 3 },
 };
 
 const OFF_FULL_C: DayTemplate = {
@@ -224,7 +219,6 @@ const OFF_FULL_C: DayTemplate = {
     { id: 'c2', candidates: REAR_B, role: 'weak-point', scheme: 'hypertrophy', priority: 3, group: 'C', rotate: true, weakPoint: 'shoulders' },
     { id: 'c3', candidates: BICEPS, role: 'accessory', scheme: 'hypertrophy', priority: 4, group: 'C', rotate: true },
   ],
-  conditioning: { emphasis: 'mixed', formats: ['amrap', 'emom'], minutes: [10, 14], priority: 3 },
 };
 
 // --------------------------------------------------------------------------- competition
@@ -344,6 +338,17 @@ export const SPLITS: Record<Focus, Record<Frequency, string[]>> = {
     5: ['comp-snatch-squat', 'comp-cj-press', 'comp-hinge-engine', 'comp-oly-tech', 'comp-mixed'],
     6: ['comp-snatch-squat', 'comp-cj-press', 'comp-engine-gym', 'comp-hinge-engine', 'comp-oly-tech', 'comp-mixed'],
   },
+};
+
+/**
+ * Off-season conditioning = Norwegian 4×4 on a bike, twice a week: a full session on the engine
+ * day (or a second upper day) and a shorter one after an upper day. Never after leg days.
+ */
+export const VO2_PLAN: Record<Frequency, Record<string, 'full' | 'short'>> = {
+  3: { 'off-full-b': 'short', 'off-full-c': 'short' },
+  4: { 'off-upper-press': 'short', 'off-upper-pull': 'short' },
+  5: { 'off-upper-press': 'short', 'off-engine-delts': 'full' },
+  6: { 'off-upper-press': 'short', 'off-engine-delts': 'full' },
 };
 
 export function splitFor(focus: Focus, frequency: Frequency): DayTemplate[] {

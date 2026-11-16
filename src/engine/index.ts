@@ -13,3 +13,4 @@ export { roundLoad, platesPerSide } from './loading';
 export { assessDeload } from './deload';
 export { prescribedSetsByMuscle, loggedSetsByMuscle, plannedWeek } from './volume';
 export { splitFor, DAY_TEMPLATES } from './templates';
+export * from './schedule';

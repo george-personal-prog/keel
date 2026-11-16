@@ -455,3 +455,36 @@
   0% { box-shadow: 0 0 0 0 rgba(255, 106, 43, 0.5); }
   100% { box-shadow: 0 0 0 16px rgba(255, 106, 43, 0); }
 }
+
+.lg-card.is-skipped {
+  opacity: 0.6;
+}
+.lg-skipped {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin: 4px 0 var(--s2);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.lg-skipped button {
+  min-height: 40px;
+  padding: 0 var(--s3);
+  font-weight: 650;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lg-wod.is-skipped {
+  opacity: 0.6;
+}
+.lg-wod-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+.sheet-footer .btn-ghost {
+  flex: 0 0 auto;
+}

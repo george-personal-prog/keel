@@ -32,7 +32,7 @@ describe('calibration week', () => {
     expect(r.prescriptions.every((p) => p.phase === 'calibration')).toBe(true);
     expect(r.prescriptions[0].flags.some((f) => f.kind === 'calibration')).toBe(true);
     expect(r.prescriptions[0].exercises[0].calibrating).toBe(true);
-    expect(r.prescriptions[0].conditioning?.id).toBe('test:row-2k');
+    expect(r.prescriptions[0].conditioning?.id).toBe('vo2:2x4'); // off-season: bike 4×4 baseline
     expect(r.state.calibrated).toBe(true);
     const next = prescribeNextSession(input(r.state, r.history, r.date));
     expect(next.phase).toBe('hypertrophy');
@@ -152,7 +152,8 @@ describe('time budget & short-on-time', () => {
     const full = prescribeNextSession(input(r.state, r.history, r.date));
     const short = prescribeNextSession(input(r.state, r.history, r.date, { availableMin: 30 }));
     expect(short.estimatedMin).toBeLessThanOrEqual(30);
-    expect(short.exercises.length).toBeLessThan(full.exercises.length);
+    const sets = (p: typeof full) => p.exercises.reduce((a, e) => a + e.sets.length, 0) + (p.conditioning?.durationMin ?? 0);
+    expect(sets(short)).toBeLessThan(sets(full));
     expect(short.exercises[0].movementId).toBe(full.exercises[0].movementId);
     const flag = short.flags.find((f) => f.kind === 'short-on-time');
     expect(flag?.message).toMatch(/Short on time \(30 min\)/);

@@ -148,7 +148,7 @@ describe('achievements', () => {
     const r = simulate({ focus: 'off-season', frequency: 4 }, 4 + 48, athlete({ gainPerSession: 0.004 }), { date: '2026-01-05' });
     const all = computeAchievements(r.history, 4);
     const ids = new Set(all.map((a) => a.id));
-    for (const id of ['sessions-1', 'sessions-10', 'sessions-25', 'sessions-50', 'calibrated', 'streak-4', 'streak-8', 'streak-12', 'blocks-1', 'first-benchmark']) {
+    for (const id of ['sessions-1', 'sessions-10', 'sessions-25', 'sessions-50', 'calibrated', 'streak-4', 'streak-8', 'streak-12', 'blocks-1']) {
       expect(ids.has(id), id).toBe(true);
     }
     expect(all.some((a) => a.kind === 'e1rm-pr' && a.title.startsWith('Back Squat'))).toBe(true);

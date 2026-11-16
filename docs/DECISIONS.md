@@ -192,3 +192,22 @@ The SDK (~170 kB gzipped) is a separate chunk loaded only once cloud backup is s
 
 ### S7. Export / import
 JSON backup (everything except photos) with strict validation before restore (`parseBackup`), restore = replace-all in one transaction. CSV exports: one row per set, one row per conditioning piece.
+
+---
+
+## Owner feedback round 1 (2026-11-16)
+
+### F1. Off-season conditioning = Norwegian 4×4 on a stationary bike (replaces WODs)
+`src/engine/vo2.ts`. 4-min reps at 85–95% HRmax with 3-min easy spinning; family variants 1×4, 2×4, 3×4, 4×4, 4×4 with 2-min recoveries, 5×4, and an easy 2×4 for deloads/illness/re-entry. Twice a week, never after leg days (`VO2_PLAN` in templates): 5×/week = short dose after Upper · Press (2×4 → 3×4 across the block, ~16–20 min) and a full dose on the Engine day (3×4 → 4×4 → 4×4 short rests → 5×4, ~31–39 min). Lower days carry no conditioning, so their spare time went to an extra side/rear delt exercise. The short 4×4 is never trimmed below 2×4 to fit the budget (1×4 only in "short on time"), and accessories are trimmed before it.
+Progression: power when watts are logged (+2.5% when held evenly, +5% when easy or peak HR < 88%, hold when hard / faded > 6% / missed / peak HR > 97% of a *set* max HR, −3% when badly faded or hard twice), holding power for a session that's a new volume/density peak versus the last 14 days. Without a power readout: heart-rate zone and feel only. Competition keeps WODs.
+
+### F2. Planned training days on top of the queue
+`src/engine/schedule.ts`. The queue still decides what comes next; the planned weekdays (Settings → Training days; count = sessions per week) decide when. Today shows Rest day / Done for today (with "Train anyway"), a Mon–Sun strip, the projected block end, and asks for a reason when a planned day was missed. Missed days slide the queue to the next planned day. No days set = old behaviour.
+
+### F3. Skipping inside a session
+Exercises (or their remaining sets) and the conditioning piece can be skipped and un-skipped. Skipped work isn't logged as sets, is listed on the session (`skippedMovements`, `conditioningSkipped`) and never counts as a miss for progression or deload evidence.
+
+### F4. Set editor has Cancel.
+
+### F5. Track change mid-calibration
+Switching plans before calibration is finished applies immediately and skips the new split's leading days that were already calibrated (no repeated calibration sessions).

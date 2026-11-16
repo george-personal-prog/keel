@@ -230,6 +230,7 @@ export const RAW_MOVEMENTS: Movement[] = [
   mv('ski', 'Ski Erg', 'erg', 'erg', { lats: 0.5, triceps: 0.5 }, [W]),
   mv('bike-erg', 'Bike Erg', 'erg', 'erg', {}, [W]),
   mv('air-bike', 'Air Bike (Assault/Echo)', 'erg', 'erg', {}, [W]),
+  mv('spin-bike', 'Stationary Bike', 'erg', 'erg', { quads: 0.5 }, []),
   mv('double-under', 'Double-Under', 'monostructural', 'none', { calves: 0.5 }, [W, S]),
   mv('burpee', 'Burpee', 'monostructural', 'none', {}, [W]),
   mv('burpee-box-jump-over', 'Burpee Box Jump-Over', 'monostructural', 'none', {}, [W]),

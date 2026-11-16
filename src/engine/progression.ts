@@ -156,7 +156,9 @@ export function prescribeStrength(ctx: ProgressionContext): ProgressionResult {
       raw = Math.min(Math.max(base, prevEq + inc), prevEq * 1.1);
       why =
         base > prevEq + inc
-          ? `Last top set ${lastStr} was easier than planned → bigger jump.`
+          ? sameScheme
+            ? `Last top set ${lastStr} was easier than planned → bigger jump.`
+            : `Last top set ${lastStr} was easier than planned; now ${dose.topReps} reps @ RIR ${targetRir}, set a step heavier than that equates to.`
           : sameScheme
             ? `Hit ${lastStr} → +${fmtKg(inc)}.`
             : `Hit ${lastStr}; new target ${dose.topReps} @ RIR ${targetRir}.`;

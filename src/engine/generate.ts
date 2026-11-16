@@ -12,7 +12,8 @@ import { blockInfo, type BlockInfo } from './periodisation';
 import { NO_MODS, prescribe, type Modifiers } from './progression';
 import { assessReadiness } from './readiness';
 import { buildWarmup, estimateMinutes, fitToBudget, restFor } from './session-time';
-import { slotKey, splitFor, type DayTemplate, type SlotTemplate } from './templates';
+import { slotKey, splitFor, VO2_PLAN, type DayTemplate, type SlotTemplate } from './templates';
+import { prescribeVo2, protocolMinutes, VO2_PROTOCOLS, type Vo2Context } from './vo2';
 import type {
   DeloadEvidence,
   EngineInput,
@@ -196,7 +197,25 @@ export function prescribeNextSession(input: EngineInput): SessionPrescription {
   // ------------------------------------------------------------------ conditioning
   let conditioning: WodPrescription | undefined;
   let rebuild: ((minutes: number) => WodPrescription) | undefined;
-  if (day.conditioning) {
+  let conditioningPriority = day.conditioning?.priority ?? 3;
+  let conditioningMinMinutes = day.conditioning?.minutes[0];
+  const vo2Dose = state.track.focus === 'off-season' ? VO2_PLAN[state.track.frequency][day.id] : undefined;
+  if (vo2Dose) {
+    const ctx: Vo2Context = {
+      dose: vo2Dose,
+      phase,
+      weekInBlock: info.weekInBlock,
+      history,
+      settings,
+      mode: phase === 'calibration' ? 'calibration' : readiness.easyConditioning || mods.loadFactor < 0.9 ? 'easy' : 'normal',
+    };
+    conditioning = prescribeVo2(ctx);
+    rebuild = (minutes) => prescribeVo2({ ...ctx, minutes });
+    conditioningPriority = vo2Dose === 'full' ? 1 : 2;
+    // Never below 2×4 to fit the normal budget; 1×4 only when the user says they're short on time.
+    const userShort = options.availableMin != null && options.availableMin < settings.sessionBudgetMin;
+    conditioningMinMinutes = protocolMinutes(VO2_PROTOCOLS[userShort ? '1x4' : '2x4'], vo2Dose);
+  } else if (day.conditioning && state.track.focus === 'competition') {
     const spec = day.conditioning;
     const lastWeek = info.blockLengthWeeks > 1 && info.weekInBlock === info.blockLengthWeeks;
     const isErg = (d: DayTemplate) => d.conditioning?.emphasis === 'erg-intervals' || d.conditioning?.emphasis === 'aerobic';
@@ -255,8 +274,8 @@ export function prescribeNextSession(input: EngineInput): SessionPrescription {
   const budget = Math.min(settings.sessionBudgetMin, options.availableMin ?? Infinity);
   const fitted = fitToBudget(session, {
     budgetMin: budget,
-    conditioningPriority: day.conditioning?.priority ?? 3,
-    conditioningMinMinutes: day.conditioning?.minutes[0],
+    conditioningPriority,
+    conditioningMinMinutes,
     rebuildConditioning: rebuild,
   });
   session = fitted.session;

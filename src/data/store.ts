@@ -107,7 +107,10 @@ async function updateState(fn: (s: TrackState) => TrackState): Promise<void> {
   afterLocalChange();
 }
 
-export const setTrack = (track: Track, timing: TrackChangeTiming) => updateState((s) => changeTrack(s, track, timing));
+export async function setTrack(track: Track, timing: TrackChangeTiming): Promise<void> {
+  const calibratedDayIds = (await db.sessions.toArray()).filter((s) => s.phase === 'calibration').map((s) => s.dayTypeId);
+  await updateState((s) => changeTrack(s, track, timing, calibratedDayIds));
+}
 export const swapForBlock = (slotId: string, movementId: string) => updateState((s) => swapExercise(s, slotId, movementId));
 export const declineDeloadToday = () => updateState((s) => declineDeload(s, localToday()));
 

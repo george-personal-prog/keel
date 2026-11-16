@@ -92,16 +92,23 @@ export type TrackChangeTiming = 'now' | 'next-block';
  * - 'now': new split from its first day, fresh block.
  * - 'next-block': queued; applied when the current block ends.
  */
-export function changeTrack(state: TrackState, track: Track, timing: TrackChangeTiming): TrackState {
+export function changeTrack(state: TrackState, track: Track, timing: TrackChangeTiming, calibratedDayIds: string[] = []): TrackState {
   validateTrack(track);
-  if (timing === 'next-block') return { ...state, pendingTrack: track };
+  // Mid-calibration there's no block to wait for: switch straight away.
+  if (timing === 'next-block' && state.calibrated) return { ...state, pendingTrack: track };
   const sameSplit = track.focus === state.track.focus && track.frequency === state.track.frequency;
   if (sameSplit) return { ...state, track, pendingTrack: undefined };
+  // Mid-calibration: skip the new split's leading days that were already calibrated.
+  let cursor = 0;
+  if (!state.calibrated) {
+    const split = splitFor(track.focus, track.frequency);
+    while (cursor < split.length - 1 && calibratedDayIds.includes(split[cursor].id)) cursor++;
+  }
   return {
     ...state,
     track,
     pendingTrack: undefined,
-    cursor: 0,
+    cursor,
     blockNumber: state.calibrated ? state.blockNumber + 1 : state.blockNumber,
     blockStartSession: state.completedSessions,
     swaps: {},

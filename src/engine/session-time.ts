@@ -76,11 +76,15 @@ export function buildWarmup(first: ExercisePrescription | undefined, settings: S
         ? ['3 min easy bike or row', '2 rounds: 10 air squats, 5 inchworms, 10 glute bridges']
         : region === 'upper'
           ? ['3 min easy row or ski', '2 rounds: 15 band pull-aparts, 10 scap push-ups, 5 inchworms']
-          : ['3 min easy erg', '2 rounds: 10 air squats, 10 band pull-aparts, 5 inchworms'],
+          : region === 'engine'
+            ? ['3 min easy spin', '2 rounds: 15 band pull-aparts, 10 band face pulls, 10 arm circles']
+            : ['3 min easy erg', '2 rounds: 10 air squats, 10 band pull-aparts, 5 inchworms'],
   };
   if (settings.warmupStyle === 'general' || !first) return general;
 
   const m = getMovement(first.movementId);
+  // Ramp sets only make sense before a heavy compound; isolations start with a general warm-up.
+  if (m.tags.includes('isolation')) return general;
   const top = first.sets.find((s) => s.loadKg != null)?.loadKg;
   if (first.calibrating || top == null) {
     if (first.calibrating && m.loadType !== 'bodyweight') {
@@ -174,7 +178,7 @@ export function fitToBudget(p: SessionPrescription, opts: FitOptions): { session
     // 2. shorten WOD
     if (
       s.conditioning &&
-      opts.conditioningPriority > 1 &&
+      opts.conditioningPriority > 2 &&
       opts.conditioningMinMinutes != null &&
       s.conditioning.durationMin > opts.conditioningMinMinutes &&
       tryShrinkWod(opts.conditioningMinMinutes)
@@ -186,6 +190,16 @@ export function fitToBudget(p: SessionPrescription, opts: FitOptions): { session
     if (dropAcc) {
       s.exercises.splice(dropAcc.i, 1);
       dropCut(cuts, dropAcc.e.movementName);
+      continue;
+    }
+    // 3b. a priority-2 conditioning piece (e.g. the short 4×4) shortens only after accessories go
+    if (
+      s.conditioning &&
+      opts.conditioningPriority === 2 &&
+      opts.conditioningMinMinutes != null &&
+      s.conditioning.durationMin > opts.conditioningMinMinutes &&
+      tryShrinkWod(opts.conditioningMinMinutes)
+    ) {
       continue;
     }
     // 4. secondary / weak-point sets

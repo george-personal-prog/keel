@@ -40,6 +40,9 @@
   `BASE_PATH=/ npm run build && npx firebase-tools@15.35.0 deploy --only firestore:rules,hosting --project keel-77ab9`
   CI will do it automatically once a `FIREBASE_SERVICE_ACCOUNT` secret and `FIREBASE_PROJECT_ID` variable exist (optional).
 
+**Feedback round 1 (2026-11-16): done.** Off-season conditioning is now the Norwegian 4×4 on a bike (twice a week), planned training days with rest/done states and a week view, skip exercise / remaining sets / conditioning, Cancel on the set editor, smarter mid-calibration plan change, Max HR setting. 206 tests incl. an upgrade test from the owner's mid-calibration state.
+- Open: owner to confirm whether the bike shows watts (works either way).
+
 ## Next
 
 1. **Owner runs calibration week** on the installed app (https://keel-77ab9.firebaseapp.com) and reports feedback: install via Safari → Share → Add to Home Screen; run calibration week; collect feedback.

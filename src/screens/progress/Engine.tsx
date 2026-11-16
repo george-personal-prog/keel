@@ -70,7 +70,7 @@ export function EngineView({ data, today }: { data: AppData; today: string }) {
       {intervals.map(([id, s]) => (
         <Card key={id}>
           <div className="pg-card-title">
-            <span className="eyebrow">{s.name} · average {s.metric === 'pace' ? 'pace /500 m' : 'calories per round'}</span>
+            <span className="eyebrow">{s.name} · average {s.metric === 'pace' ? 'pace /500 m' : s.metric === 'watts' ? 'power per rep (W)' : 'calories per round'}</span>
           </div>
           {s.points.length > 1 ? (
             <LineChart
@@ -79,7 +79,7 @@ export function EngineView({ data, today }: { data: AppData; today: string }) {
               height={150}
               invert={s.metric === 'pace'}
               target={s.points.at(-1)?.target}
-              format={(v) => (s.metric === 'pace' ? mmss(v) : String(Math.round(v)))}
+              format={(v) => (s.metric === 'pace' ? mmss(v) : s.metric === 'watts' ? `${Math.round(v)} W` : String(Math.round(v)))}
               points={s.points.map((p) => ({ date: p.date, y: p.avg, detail: p.target != null ? `target ${s.metric === 'pace' ? mmss(p.target) : p.target}` : undefined }))}
             />
           ) : (

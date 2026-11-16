@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { prescribeNextSession, type Flag, type SessionPrescription, type SkipReason } from '../engine';
+import { prescribeNextSession, projectedBlockEnd, todayStatus, weekPlan, type Flag, type SessionPrescription, type SkipReason } from '../engine';
 import { createDraft, progress } from '../app/draft';
 import { componentText, exerciseSummary, kg, longDate, PHASE_LABEL, wodMeta } from '../app/format';
 import { declineDeloadToday, localToday, recordSkip, saveDraft, type AppData } from '../data/store';
@@ -37,6 +37,29 @@ function flagTone(f: Flag): { tone: string; Icon: typeof IconInfo } {
   }
 }
 
+function dayName(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+function WeekStrip({ days, today }: { days: ReturnType<typeof weekPlan>; today: string }) {
+  return (
+    <div className="weekstrip" aria-label="This week">
+      {days.map((d) => {
+        const [y, m, dd] = d.date.split('-').map(Number);
+        const letter = new Date(y, m - 1, dd).toLocaleDateString(undefined, { weekday: 'narrow' });
+        return (
+          <div key={d.date} className={`wk wk-${d.kind} ${d.date === today ? 'is-today' : ''}`} title={d.title ?? d.kind}>
+            <span className="wk-letter">{letter}</span>
+            <span className="wk-dot" />
+            <span className="wk-num num">{dd}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Today({ data, onOpenLogger }: { data: AppData; onOpenLogger: () => void }) {
   const today = localToday();
   const [availableMin, setAvailableMin] = useState<number | undefined>();
@@ -61,6 +84,12 @@ export function Today({ data, onOpenLogger }: { data: AppData; onOpenLogger: () 
     }
   });
   const p = prescription;
+  const [trainAnyway, setTrainAnyway] = useState(false);
+  const status = useMemo(() => todayStatus(data.settings, data.history, today), [data.settings, data.history, today]);
+  const week = useMemo(() => weekPlan(data.state!, data.settings, data.history, today), [data.state, data.settings, data.history, today]);
+  const blockEnd = useMemo(() => projectedBlockEnd(data.state!, data.settings, data.history, today, p.phase === 'calibration' || p.phase === 'deload' ? 'hypertrophy' : p.phase), [data, today, p.phase]);
+  const off = !draft && !trainAnyway && (status.kind === 'rest' || status.kind === 'done');
+  const lastMissed = status.missed[status.missed.length - 1];
   const skippedToday = data.history.skips.filter((s) => s.date === today);
   const blockProgress = p.blockLengthWeeks > 1 ? (p.weekInBlock - 1) / p.blockLengthWeeks : 0;
   const flags = p.flags.filter((f) => f.kind !== 'budget-trim' && (f.kind !== 'deload' || !p.deload?.evidence.length));
@@ -89,6 +118,51 @@ export function Today({ data, onOpenLogger }: { data: AppData; onOpenLogger: () 
         <KeelMark size={26} />
       </header>
 
+      {data.settings.trainingDays?.length ? <WeekStrip days={week} today={today} /> : null}
+
+      {lastMissed && !draft && (
+        <div className="missed-card">
+          <span>
+            Missed <b>{dayName(lastMissed)}</b>? The reason helps plan what comes next.
+          </span>
+          <div className="missed-chips">
+            {SKIP_REASONS.map((r) => (
+              <button
+                key={r.id}
+                onClick={async () => {
+                  haptic();
+                  await recordSkip(r.id, lastMissed);
+                  setToast('Noted');
+                }}
+              >
+                {r.title}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {off && (
+        <section className="today-off">
+          <Capsule tone={status.kind === 'done' ? 'ok' : 'default'}>{status.kind === 'done' ? 'Done for today' : 'Rest day'}</Capsule>
+          <h1 className="display">{status.kind === 'done' ? 'Good work.' : 'Recover.'}</h1>
+          <p className="muted">
+            {status.kind === 'done' ? 'Session logged. ' : 'No session planned today. '}
+            Next up {status.nextDate ? <b>{dayName(status.nextDate)}</b> : 'next time'}:
+          </p>
+          <Card className="today-next">
+            <div className="eyebrow">{PHASE_LABEL[p.phase]} · session {p.sessionNumber}</div>
+            <div className="today-next-title">{p.title}</div>
+            <div className="muted" style={{ fontSize: 'var(--fs-sm)' }}>
+              ~{p.estimatedMin} min · {p.exercises.length} exercises{p.conditioning ? ` · ${p.conditioning.name}` : ''}
+            </div>
+          </Card>
+          {blockEnd && <p className="faint today-blockend">Block {p.blockNumber} on track to finish {dayName(blockEnd)}.</p>}
+        </section>
+      )}
+
+      {!off && (
+        <>
       <section className="today-hero">
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Capsule tone={p.phase === 'deload' ? 'brass' : p.phase === 'calibration' ? 'sea' : 'signal'}>{PHASE_LABEL[p.phase]}</Capsule>
@@ -119,6 +193,7 @@ export function Today({ data, onOpenLogger }: { data: AppData; onOpenLogger: () 
               </span>
             </div>
             <Waterline value={blockProgress + 1 / p.blockLengthWeeks / 2} />
+            {blockEnd && <div className="today-block-row"><span>Projected finish {dayName(blockEnd)}</span></div>}
           </div>
         )}
       </section>
@@ -272,14 +347,23 @@ export function Today({ data, onOpenLogger }: { data: AppData; onOpenLogger: () 
         </>
       )}
 
+        </>
+      )}
+
       <div className="today-spacer" />
 
       <div className="dock">
         <div className="dock-inner">
-          <Button variant="primary" size="lg" block onClick={start} icon={draft ? undefined : undefined}>
-            {draft ? `Resume session · ${Math.round(progress(draft) * 100)}%` : 'Start session'}
-          </Button>
-          {!draft && (
+          {off ? (
+            <Button size="lg" block onClick={() => setTrainAnyway(true)}>
+              Train anyway
+            </Button>
+          ) : (
+            <Button variant="primary" size="lg" block onClick={start}>
+              {draft ? `Resume session · ${Math.round(progress(draft) * 100)}%` : 'Start session'}
+            </Button>
+          )}
+          {!draft && !off && (
             <div className="dock-row">
               <Button icon={<IconTimer size={20} />} onClick={() => setSheet('short')}>
                 {availableMin ? `${availableMin} min` : 'Short on time'}
@@ -294,7 +378,7 @@ export function Today({ data, onOpenLogger }: { data: AppData; onOpenLogger: () 
 
       <Sheet open={sheet === 'skip'} onClose={() => setSheet(null)} title="Skip today">
         <p className="muted" style={{ marginTop: 0, fontSize: 'var(--fs-sm)' }}>
-          Nothing is lost: this session stays next in line. The reason shapes what comes next.
+          Nothing is lost: this session moves to your next training day. The reason shapes what comes next.
         </p>
         <div className="choice-list">
           {SKIP_REASONS.map((r) => (

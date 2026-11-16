@@ -8,7 +8,10 @@ import { haptic } from '../ui/haptics';
 export function SettingsScreen({ data }: { data: AppData }) {
   const state = data.state!;
   const [focus, setFocus] = useState<Focus>(state.track.focus);
-  const [frequency, setFrequency] = useState<Frequency>(state.track.frequency);
+  const [days, setDays] = useState<number[]>(data.settings.trainingDays ?? []);
+  // No days picked = no fixed schedule (sessions whenever you train), frequency unchanged.
+  const daysValid = days.length === 0 || (days.length >= 3 && days.length <= 6);
+  const frequency = (days.length >= 3 && days.length <= 6 ? days.length : state.track.frequency) as Frequency;
   const [date, setDate] = useState(state.track.competitionDate ?? '');
   const [confirm, setConfirm] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -20,18 +23,24 @@ export function SettingsScreen({ data }: { data: AppData }) {
 
   const draftTrack: Track = { focus, frequency, ...(focus === 'competition' && date ? { competitionDate: date } : {}) };
   const t = state.track;
-  const changed = draftTrack.focus !== t.focus || draftTrack.frequency !== t.frequency || (draftTrack.competitionDate ?? '') !== (t.competitionDate ?? '');
+  const savedDays = [...(data.settings.trainingDays ?? [])].sort().join(',');
+  const daysChanged = [...days].sort().join(',') !== savedDays;
+  const trackChanged = draftTrack.focus !== t.focus || draftTrack.frequency !== t.frequency || (draftTrack.competitionDate ?? '') !== (t.competitionDate ?? '');
+  const changed = daysValid && (trackChanged || daysChanged);
+  // Same focus and session count: just save (dates/days), no plan change needed.
   const onlyDate = draftTrack.focus === t.focus && draftTrack.frequency === t.frequency;
 
   const s = data.settings;
+  const maxHrSeen = Math.max(0, ...data.history.sessions.map((x) => x.conditioning?.hr?.max ?? 0)) || 190;
   const update = (patch: Partial<Settings>) => saveSettings({ ...s, ...patch });
   const updateEq = (patch: Partial<Settings['equipment']>) => saveSettings({ ...s, equipment: { ...s.equipment, ...patch } });
 
   const apply = async (timing: 'now' | 'next-block') => {
     haptic('success');
-    await setTrack(draftTrack, timing);
+    if (daysChanged) await saveSettings({ ...data.settings, trainingDays: [...days].sort() });
+    if (trackChanged) await setTrack(draftTrack, timing);
     setConfirm(false);
-    setToast(timing === 'now' ? 'Track switched' : 'Switches at the next block');
+    setToast(!trackChanged ? 'Saved' : timing === 'now' ? 'Track switched' : 'Switches at the next block');
   };
 
 
@@ -60,7 +69,14 @@ export function SettingsScreen({ data }: { data: AppData }) {
               { value: 'competition', label: 'Competition' },
             ]}
           />
-          <Segmented label="Sessions per week" value={frequency} onChange={setFrequency} options={([3, 4, 5, 6] as const).map((f) => ({ value: f, label: `${f}×` }))} />
+          <div>
+            <div className="eyebrow" style={{ marginBottom: 8 }}>
+              Training days · {days.length ? `${days.length} per week` : `none fixed (${state.track.frequency} per week)`}
+            </div>
+            <DayPicker value={days} onChange={setDays} />
+            {!daysValid && <p className="cloud-error" style={{ marginTop: 8 }}>Pick 3 to 6 days.</p>}
+            {days.length === 0 && <p className="faint" style={{ margin: '8px 0 0', fontSize: 'var(--fs-xs)' }}>Pick your days to get rest days, a week view and a projected block end.</p>}
+          </div>
           {focus === 'competition' && (
             <label className="lg-field">
               <span>Competition date (optional)</span>
@@ -69,7 +85,7 @@ export function SettingsScreen({ data }: { data: AppData }) {
           )}
           {changed && (
             <Button variant="primary" block onClick={() => (onlyDate ? apply('now') : setConfirm(true))}>
-              {onlyDate ? 'Save date' : 'Apply change…'}
+              {onlyDate ? 'Save' : 'Apply change…'}
             </Button>
           )}
         </div>
@@ -125,6 +141,12 @@ export function SettingsScreen({ data }: { data: AppData }) {
         <div className="set-block">
           <Stepper label="Bodyweight" value={s.bodyweightKg ?? 85} onChange={(v) => update({ bodyweightKg: v })} step={0.5} min={30} max={200} unit="kg" />
         </div>
+        <div className="set-block">
+          <Stepper label="Max heart rate" value={s.maxHrBpm ?? maxHrSeen} onChange={(v) => update({ maxHrBpm: v })} step={1} min={140} max={220} unit="bpm" decimal={false} />
+          <p className="faint" style={{ margin: 0, fontSize: 'var(--fs-xs)' }}>
+            {s.maxHrBpm ? 'Sets your 4×4 heart-rate zone (85–95%).' : `Not set: using the highest you’ve logged (${maxHrSeen} bpm). Enter your true max for accurate zones.`}
+          </p>
+        </div>
       </Card>
 
       <div className="section-label">
@@ -166,5 +188,32 @@ export function SettingsScreen({ data }: { data: AppData }) {
         </div>
       </Sheet>
     </>
+  );
+}
+
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+export function DayPicker({ value, onChange }: { value: number[]; onChange: (d: number[]) => void }) {
+  return (
+    <div className="daypicker" role="group" aria-label="Training days">
+      {WEEK_ORDER.map((d) => {
+        const on = value.includes(d);
+        return (
+          <button
+            key={d}
+            aria-pressed={on}
+            aria-label={['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d]}
+            className={on ? 'is-on' : ''}
+            onClick={() => {
+              haptic();
+              onChange(on ? value.filter((x) => x !== d) : [...value, d]);
+            }}
+          >
+            {LETTERS[d]}
+          </button>
+        );
+      })}
+    </div>
   );
 }

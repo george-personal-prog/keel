@@ -172,7 +172,8 @@ describe('skips, gaps and re-entry', () => {
     const normal = prescribeNextSession(input(sim.state, sim.history, sim.date));
     const ill = prescribeNextSession(input(sim.state, { ...sim.history, skips: [{ date: sim.date, reason: 'ill' }] }, addDays(sim.date, 2)));
     expect(ill.exercises[0].sets[0].loadKg!).toBeLessThan(normal.exercises[0].sets[0].loadKg!);
-    expect(ill.conditioning?.why).toMatch(/easy aerobic/);
+    expect(ill.conditioning?.id).toBe('vo2:easy');
+    expect(ill.conditioning?.why).toMatch(/Coming back/);
   });
 
   it('an ill skip logged on the same day as the last session still counts', () => {
@@ -258,8 +259,12 @@ describe('deloads only when justified', () => {
       const p = prescribeNextSession(input(s, history, d));
       phases.push(p.phase);
       if (i === 0) {
-        const nSets = (x: typeof p) => x.exercises.reduce((a, e) => a + e.sets.length, 0);
-        expect(nSets(p)).toBeLessThan(nSets(normal) * 0.75);
+        // Hypertrophy work is halved exercise by exercise (the normal session may also be time-trimmed).
+        for (const e of p.exercises.filter((x) => x.scheme === 'hypertrophy')) {
+          const n = normal.exercises.find((x) => x.slotKey === e.slotKey);
+          if (n) expect(e.sets.length, e.movementName).toBeLessThanOrEqual(Math.ceil(n.sets.length / 2) + 1);
+          expect(e.sets.every((x) => x.targetRir === 4)).toBe(true);
+        }
         expect(p.conditioning?.why).toMatch(/Deload/);
       }
       history.sessions.push(perform(athlete(), p, d));

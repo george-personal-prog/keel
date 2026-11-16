@@ -17,12 +17,12 @@ function withConditioning(...cs: Partial<LoggedConditioning>[]): History {
 }
 
 const ctx = (over: Partial<ConditioningContext> = {}): ConditioningContext => ({
-  spec: DAY_TEMPLATES['off-upper-press'].conditioning!,
+  spec: DAY_TEMPLATES['comp-snatch-squat'].conditioning!,
   history: emptyHistory(),
   settings,
   seed: 1,
   sessionNumber: 10,
-  dayId: 'off-upper-press',
+  dayId: 'comp-snatch-squat',
   avoidPatterns: [],
   mode: 'normal',
   ...over,
@@ -129,18 +129,18 @@ describe('benchmarks', () => {
     expect(w.target).toBe('Beat 4:05');
   });
 
-  it('the last week of every block contains a benchmark retest and an erg test', () => {
-    const r = simulate({ focus: 'off-season', frequency: 4 }, 4 + 24, athlete());
-    const lastWeek = r.prescriptions.slice(4 + 20, 4 + 24);
+  it('competition: the last week of every block contains a benchmark retest and an erg test', () => {
+    const r = simulate({ focus: 'competition', frequency: 4 }, 4 + 16, athlete());
+    const lastWeek = r.prescriptions.slice(4 + 12, 4 + 16);
     const ids = lastWeek.map((p) => p.conditioning?.id ?? '');
     expect(ids.some((id) => id.startsWith('bm:'))).toBe(true);
     expect(ids.some((id) => id.startsWith('test:'))).toBe(true);
-    const earlier = r.prescriptions.slice(4, 4 + 20).map((p) => p.conditioning?.id ?? '');
+    const earlier = r.prescriptions.slice(4, 4 + 12).map((p) => p.conditioning?.id ?? '');
     expect(earlier.filter((id) => id.startsWith('bm:') || id.startsWith('test:'))).toEqual([]);
   });
 
-  it('erg tests during calibration set the baselines used straight after', () => {
-    const r = simulate({ focus: 'off-season', frequency: 4 }, 4, athlete());
+  it('competition: erg tests during calibration set the baselines used straight after', () => {
+    const r = simulate({ focus: 'competition', frequency: 3 }, 3, athlete());
     expect(baselineFromTest(r.history, 'test:row-2k')).toBe(100);
     // the pull day carries erg intervals with a concrete target
     let p = prescribeNextSession(input(r.state, r.history, r.date));
