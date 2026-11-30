@@ -41,7 +41,9 @@
   CI will do it automatically once a `FIREBASE_SERVICE_ACCOUNT` secret and `FIREBASE_PROJECT_ID` variable exist (optional).
 
 **Feedback round 1 (2026-11-16): done.** Off-season conditioning is now the Norwegian 4×4 on a bike (twice a week), planned training days with rest/done states and a week view, skip exercise / remaining sets / conditioning, Cancel on the set editor, smarter mid-calibration plan change, Max HR setting. 206 tests incl. an upgrade test from the owner's mid-calibration state.
-- Open: owner to confirm whether the bike shows watts (works either way).
+- Bike shows watts (uncalibrated spin bike; used as a relative measure).
+
+**Two-week review (2026-11-30): done.** Calibration caution, overshoot drop, modal working load, landmine press excluded, age-based max HR + zone-time check, leg-day Finisher, "Just 1 set" nudge. 216 tests. Owner to set Age = 29 and check Machine stack jumps (logged 7.5 kg on a machine; default step is 5 kg).
 
 ## Next
 

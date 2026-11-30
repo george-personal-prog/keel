@@ -71,7 +71,8 @@ The UI only renders prescriptions and records results.
   at a 75–90° angle, handstands, HSPU, handstand walks.
   **Allowed:** Olympic lifts and their variants including jerks, thrusters, wall balls, overhead squats,
   DB/KB snatches, anything on a bar (pull-ups, T2B, muscle-ups), dips, ring work, incline pressing up to ~60°,
-  landmine press, lateral raises and all variants (a favourite).
+  lateral raises and all variants (a favourite).
+  **Landmine press is banned too** (owner, 2026-11-30: it finishes as an overhead press).
   Implement as a hard filter in the movement library: banned movements can never be programmed or offered as swaps.
 - **Weak points to build disproportionately:** shoulders (side and rear delts especially), upper chest, lats.
 - **Sessions ≤ 60 min** including warm-up. Warm-up is minimal: either a very short general prep or ramp/potentiation

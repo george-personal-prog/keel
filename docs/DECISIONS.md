@@ -211,3 +211,28 @@ Exercises (or their remaining sets) and the conditioning piece can be skipped an
 
 ### F5. Track change mid-calibration
 Switching plans before calibration is finished applies immediately and skips the new split's leading days that were already calibrated (no repeated calibration sessions).
+
+---
+
+## Review of the owner's first two weeks (2026-11-30)
+
+Read-only check of 8 logged sessions (cloud backup) against a replay of the engine. Findings and changes:
+
+### R1. Week 1 ran 2–3 RIR harder than prescribed
+Calibration self-ratings were optimistic (incline 65×4 "@2" implied ~78 kg e1RM; week 1 showed ~72). Changes:
+- **Calibration caution:** a strength lift's first prescription after calibration starts 5% under the calibration estimate (`CALIBRATION_CAUTION`).
+- **No double jumps off a calibration set** (hypertrophy): "find a load" sets are too unreliable to justify one.
+- **Overshoot drop:** if the sets at the working load averaged ≥ 2 RIR under target, the next session is one loadable step lighter (one set slightly harder still repeats).
+- **Mean-reps floor:** falling below the rep range on average (not just on the first set) drops the load.
+
+### R2. Working load = the most-used load
+Double progression now keys off the modal load of the last exposure (ties → lighter), not the heaviest set. (Pull-ups: +10×4 then BW×5,5 had produced "+7.5 kg × 6 × 4".)
+
+### R3. Landmine press excluded
+By owner request (`OWNER_EXCLUDED` in restrictions; brief updated). History containing excluded movements still renders: UI and analytics use `historicMovement()`, which never throws.
+
+### R4. Heart rate
+Age setting; max HR = entered value, else max(age estimate 208 − 0.7·age, highest logged), else 190. 4×4 sessions with under half the work time in Polar zones 4–5 count as "under the zone": +5% power (or "add resistance" without watts). Spin-bike watts are treated as a relative measure on one bike (uncalibrated readings like 539 W are fine for progression).
+
+### R5. Accessory adherence
+Leg-day isolations are one "Finisher" giant set; skipping something that was also skipped last time offers "Just 1 set". Budget stays at the owner's 45 min.
