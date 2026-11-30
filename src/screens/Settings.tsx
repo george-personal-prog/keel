@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Focus, Frequency, Settings, Track } from '../engine';
+import { maxHr } from '../engine/vo2';
 import { localToday, saveSettings, setTrack, type AppData } from '../data/store';
 import { CloudBackupCard, DataTransfer } from './settings/Backup';
 import { Button, Capsule, Card, Row, Segmented, Sheet, Stepper, Toast } from '../ui/components';
@@ -31,7 +32,7 @@ export function SettingsScreen({ data }: { data: AppData }) {
   const onlyDate = draftTrack.focus === t.focus && draftTrack.frequency === t.frequency;
 
   const s = data.settings;
-  const maxHrSeen = Math.max(0, ...data.history.sessions.map((x) => x.conditioning?.hr?.max ?? 0)) || 190;
+  const zoneMax = maxHr({ ...data.settings, maxHrBpm: undefined }, data.history);
   const update = (patch: Partial<Settings>) => saveSettings({ ...s, ...patch });
   const updateEq = (patch: Partial<Settings['equipment']>) => saveSettings({ ...s, equipment: { ...s.equipment, ...patch } });
 
@@ -142,10 +143,20 @@ export function SettingsScreen({ data }: { data: AppData }) {
           <Stepper label="Bodyweight" value={s.bodyweightKg ?? 85} onChange={(v) => update({ bodyweightKg: v })} step={0.5} min={30} max={200} unit="kg" />
         </div>
         <div className="set-block">
-          <Stepper label="Max heart rate" value={s.maxHrBpm ?? maxHrSeen} onChange={(v) => update({ maxHrBpm: v })} step={1} min={140} max={220} unit="bpm" decimal={false} />
+          <Stepper label="Age" value={s.ageYears ?? 30} onChange={(v) => update({ ageYears: v })} step={1} min={14} max={90} unit="yrs" decimal={false} />
+        </div>
+        <div className="set-block">
+          <Stepper label="Max heart rate" value={s.maxHrBpm ?? zoneMax} onChange={(v) => update({ maxHrBpm: v })} step={1} min={140} max={220} unit="bpm" decimal={false} />
           <p className="faint" style={{ margin: 0, fontSize: 'var(--fs-xs)' }}>
-            {s.maxHrBpm ? 'Sets your 4×4 heart-rate zone (85–95%).' : `Not set: using the highest you’ve logged (${maxHrSeen} bpm). Enter your true max for accurate zones.`}
+            {s.maxHrBpm
+              ? `Your 4×4 zone: ${Math.round(s.maxHrBpm * 0.85)}–${Math.round(s.maxHrBpm * 0.95)} bpm.`
+              : `Estimated ${zoneMax} bpm (${s.ageYears ? `208 − 0.7 × age` : 'highest logged'}): zone ${Math.round(zoneMax * 0.85)}–${Math.round(zoneMax * 0.95)} bpm. If you see a higher peak on your Polar, enter it here.`}
           </p>
+          {s.maxHrBpm != null && (
+            <Button variant="ghost" onClick={() => update({ maxHrBpm: undefined })}>
+              Use the estimate instead
+            </Button>
+          )}
         </div>
       </Card>
 

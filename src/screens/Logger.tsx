@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  getMovement,
+  getMovement, historicMovement,
   prescribeNextSession,
   roundLoad,
   swapExercise,
@@ -20,6 +20,8 @@ import {
   setLoad,
   skipConditioning,
   skipExercise,
+  skippedLastTime,
+  trimToSets,
   suggestedLoad,
   targetSplitOf,
   updateSet,
@@ -66,6 +68,7 @@ export function Logger({ data, draft: initial, onClose, onFinished }: { data: Ap
   const [sheet, setSheet] = useState<'leave' | 'notes' | 'wod' | 'finish' | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [editSeq, setEditSeq] = useState(0);
+  const [nudgeIdx, setNudgeIdx] = useState<number | null>(null);
   const [wodSeq, setWodSeq] = useState(0);
   const openEdit = (t: EditTarget) => {
     setEditSeq((n) => n + 1);
@@ -98,7 +101,7 @@ export function Logger({ data, draft: initial, onClose, onFinished }: { data: Ap
   const logSet = (exIdx: number, setIdx: number, d0: Draft = draft) => {
     const ex = d0.exercises[exIdx];
     const s = ex.sets[setIdx];
-    const m = getMovement(ex.prescription.movementId);
+    const m = historicMovement(ex.prescription.movementId);
     const needsLoad = s.loadKg == null && !['bodyweight', 'none', 'erg'].includes(m.loadType);
     if (needsLoad) {
       const suggestion = suggestedLoad(ex, setIdx);
@@ -205,6 +208,7 @@ export function Logger({ data, draft: initial, onClose, onFinished }: { data: Ap
             current={current}
             openRir={openRir}
             groupStart={!!ex.prescription.group && draft.exercises[exIdx - 1]?.prescription.group !== ex.prescription.group}
+            groupSize={draft.exercises.filter((x) => x.prescription.group && x.prescription.group === ex.prescription.group).length}
             groupEnd={!!ex.prescription.group && draft.exercises[exIdx + 1]?.prescription.group !== ex.prescription.group}
             onLog={(setIdx) => logSet(exIdx, setIdx)}
             onUndo={(setIdx) => undoSet(exIdx, setIdx)}
@@ -221,6 +225,11 @@ export function Logger({ data, draft: initial, onClose, onFinished }: { data: Ap
             onSwap={() => setSwapIdx(exIdx)}
             onSkip={(skipped) => {
               haptic();
+              const anyDone = ex.sets.some((x) => x.done);
+              if (skipped && !anyDone && ex.sets.length > 1 && skippedLastTime(data.history.sessions, draft.prescription.dayTypeId, ex.prescription.movementId, draft.date)) {
+                setNudgeIdx(exIdx);
+                return;
+              }
               const d = skipExercise(draft, exIdx, skipped);
               commit(skipped ? { ...d, rest: undefined } : d);
               setOpenRir(null);
@@ -334,6 +343,41 @@ export function Logger({ data, draft: initial, onClose, onFinished }: { data: Ap
         <textarea rows={5} placeholder="How did it feel? Anything to remember next time?" value={draft.notes} onChange={(e) => commit({ ...draft, notes: e.target.value })} />
       </Sheet>
 
+      <Sheet open={nudgeIdx != null} onClose={() => setNudgeIdx(null)} title="Skipped last time too">
+        {nudgeIdx != null && (
+          <div className="stack">
+            <p className="muted" style={{ margin: 0, fontSize: 'var(--fs-sm)' }}>
+              {draft.exercises[nudgeIdx].prescription.movementName} was skipped last session as well. One hard set keeps most of the benefit and takes about a
+              minute.
+            </p>
+            <Button
+              variant="primary"
+              size="lg"
+              block
+              onClick={() => {
+                haptic('success');
+                commit(trimToSets(draft, nudgeIdx, 1));
+                setNudgeIdx(null);
+              }}
+            >
+              Just 1 set
+            </Button>
+            <Button
+              variant="ghost"
+              block
+              onClick={() => {
+                const d = skipExercise(draft, nudgeIdx, true);
+                commit({ ...d, rest: undefined });
+                setFocus(nextOpenSet(d));
+                setNudgeIdx(null);
+              }}
+            >
+              Skip anyway
+            </Button>
+          </div>
+        )}
+      </Sheet>
+
       <Sheet open={sheet === 'leave'} onClose={() => setSheet(null)} title="Leave this session?">
         <p className="muted" style={{ marginTop: 0, fontSize: 'var(--fs-sm)' }}>
           Everything you’ve logged is saved on this phone. Pick up where you left off from Today.
@@ -376,6 +420,7 @@ function ExerciseCard({
   openRir,
   groupStart,
   groupEnd,
+  groupSize,
   refCb,
   onLog,
   onUndo,
@@ -392,6 +437,7 @@ function ExerciseCard({
   openRir: { exIdx: number; setIdx: number } | null;
   groupStart: boolean;
   groupEnd: boolean;
+  groupSize: number;
   refCb: (el: HTMLElement | null) => void;
   onLog: (setIdx: number) => void;
   onUndo: (setIdx: number) => void;
@@ -403,7 +449,7 @@ function ExerciseCard({
   onSkip: (skipped: boolean) => void;
 }) {
   const e = ex.prescription;
-  const m = getMovement(e.movementId);
+  const m = historicMovement(e.movementId);
   const allDone = ex.sets.every((s) => s.done);
   const anyDone = ex.sets.some((s) => s.done);
   const skipped = !!ex.skipped;
@@ -412,7 +458,7 @@ function ExerciseCard({
 
   return (
     <section ref={refCb} className={`lg-card ${allDone ? 'is-done' : ''} ${skipped ? 'is-skipped' : ''} ${e.group ? 'in-group' : ''} ${groupStart ? 'group-start' : ''} ${groupEnd ? 'group-end' : ''}`}>
-      {groupStart && <div className="lg-group-label eyebrow">Superset {e.group}</div>}
+      {groupStart && <div className="lg-group-label eyebrow">{e.groupName ?? (groupSize >= 3 ? 'Giant set' : 'Superset')} {e.group}</div>}
       <div className="lg-card-top">
         <Capsule tone={e.role === 'weak-point' ? 'signal' : 'default'}>{e.label}</Capsule>
         {e.tempo && <span className="lg-chip-meta">Tempo {e.tempo}</span>}
@@ -573,7 +619,7 @@ function EditSetSheet({
 }) {
   const ex = target ? draft.exercises[target.exIdx] : undefined;
   const s = ex && target ? ex.sets[target.setIdx] : undefined;
-  const m = ex ? getMovement(ex.prescription.movementId) : undefined;
+  const m = ex ? historicMovement(ex.prescription.movementId) : undefined;
   // State initialises from the target; the parent remounts this component (key) for each new edit.
   const [load, setLoadV] = useState(() => {
     if (!s || !ex || !target || !m) return 0;

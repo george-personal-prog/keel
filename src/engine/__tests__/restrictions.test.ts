@@ -22,12 +22,13 @@ const BANNED_IDS = [
   'handstand-walk',
   'wall-walk',
   'pike-push-up',
+  'landmine-press', // owner-excluded
 ];
 
 const MUST_ALLOW = [
   'snatch', 'clean-and-jerk', 'split-jerk', 'push-jerk', 'thruster', 'wall-ball', 'overhead-squat',
   'db-snatch', 'kb-snatch', 'pull-up', 'toes-to-bar', 'bar-muscle-up', 'ring-muscle-up', 'ring-dip',
-  'bar-dip', 'incline-db-press', 'high-incline-db-press', 'landmine-press', 'db-lateral-raise',
+  'bar-dip', 'incline-db-press', 'high-incline-db-press', 'db-lateral-raise',
   'cable-lateral-raise', 'machine-lateral-raise', 'cable-y-raise', 'lu-raise', 'cable-upright-row',
 ];
 

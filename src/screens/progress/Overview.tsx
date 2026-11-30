@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { adherence, blockSummaries, liftSeries, trackedLifts, trendPerWeek, WEAK_POINT_MUSCLES, weeklyVolume } from '../../analytics';
 import type { Achievement } from '../../analytics/badges';
-import { getMovement, prescribeNextSession } from '../../engine';
+import { historicMovement, prescribeNextSession } from '../../engine';
 import { kg, shortDate } from '../../app/format';
 import type { AppData } from '../../data/store';
 import { Capsule, Card } from '../../ui/components';
@@ -30,7 +30,7 @@ export function Overview({ data, today, achievements, onOpen }: { data: AppData;
         .slice(0, 4)
         .map((id) => {
           const { points, metric } = liftSeries(data.history, id);
-          return { id, name: getMovement(id).name, metric, last: points.at(-1), trend: trendPerWeek(points.map((p) => ({ date: p.date, e1rm: p.e1rm }))) };
+          return { id, name: historicMovement(id).name, metric, last: points.at(-1), trend: trendPerWeek(points.map((p) => ({ date: p.date, e1rm: p.e1rm }))) };
         })
         .filter((l) => l.last),
     [data.history],

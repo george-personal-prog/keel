@@ -7,7 +7,7 @@
  * Every badge is something real the user did, with the evidence in `detail`.
  */
 
-import { BENCHMARKS, getMovement, type History, type Muscle, type SessionLog } from '../engine';
+import { BENCHMARKS, historicMovement, type History, type Muscle, type SessionLog } from '../engine';
 import { addSets, type MuscleSets } from '../engine/volume';
 import { bestSetE1rm } from '../engine/e1rm';
 import { addDays } from '../engine/util';
@@ -127,7 +127,7 @@ export function computeAchievements(history: History, frequency: number): Achiev
       const hard = ex.sets.filter((x) => x.kind !== 'warmup' && x.reps > 0);
       addSets(muscles, ex.movementId, hard.length);
       if (s.deload || ex.scheme === 'olympic') continue;
-      const name = getMovement(ex.movementId).name;
+      const name = historicMovement(ex.movementId).name;
 
       // e1RM PRs on main lifts, after the first two exposures (so calibration isn't a "PR")
       if (MAIN_LIFTS.includes(ex.movementId)) {
@@ -142,7 +142,7 @@ export function computeAchievements(history: History, frequency: number): Achiev
       }
 
       // rep PRs on compound lifts (1–12 reps), after the first exposure
-      if (!getMovement(ex.movementId).tags.includes('compound')) continue;
+      if (!historicMovement(ex.movementId).tags.includes('compound')) continue;
       const reps = repBest.get(ex.movementId) ?? new Map<number, number>();
       const firstTime = !repBest.has(ex.movementId);
       for (const x of hard) {

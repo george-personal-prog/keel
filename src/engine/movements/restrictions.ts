@@ -17,12 +17,19 @@ import type { Movement } from '../types';
 
 export const MAX_PRESS_ANGLE_DEG = 60;
 
+/**
+ * Movements the owner has excluded by name, on top of the angle rule.
+ * Landmine press: its bar path finishes steeply overhead (owner, 2026-11-30).
+ */
+export const OWNER_EXCLUDED = new Set(['landmine-press']);
+
 export interface RestrictionResult {
   banned: boolean;
   reason?: string;
 }
 
 export function checkRestriction(m: Movement): RestrictionResult {
+  if (OWNER_EXCLUDED.has(m.id)) return { banned: true, reason: 'Excluded: finishes as an overhead press.' };
   if (m.inverted || m.pattern === 'inverted') {
     return { banned: true, reason: 'Inverted / handstand work is excluded.' };
   }

@@ -19,6 +19,8 @@ export interface SlotTemplate {
   priority: number;
   /** Superset group letter; slots sharing a letter are performed as a superset/giant set. */
   group?: string;
+  /** Display name for the group, e.g. "Finisher". */
+  groupName?: string;
   rotate?: boolean;
   /** Off-season tempo (eccentric-pause-concentric-pause). */
   tempo?: string;
@@ -65,12 +67,12 @@ const REAR_A = ['reverse-pec-deck', 'cable-rear-delt-fly', 'chest-supported-rear
 const REAR_B = ['face-pull', 'rear-delt-row', 'cable-rear-delt-fly'];
 const UPPER_FLY = ['low-to-high-cable-fly', 'incline-db-fly'];
 const INCLINE_SECONDARY = ['incline-db-press', 'low-incline-db-press', 'incline-machine-press', 'incline-smith-press'];
-const HIGH_INCLINE = ['high-incline-db-press', 'landmine-press', 'incline-db-press'];
+const HIGH_INCLINE = ['high-incline-db-press', 'incline-db-press', 'incline-smith-press'];
 const LAT_ROW = ['single-arm-db-row', 'meadows-row', 'seated-cable-row', 'machine-row'];
 const LAT_ISO = ['cable-pullover', 'straight-arm-pulldown', 'db-pullover'];
 const PULLDOWN = ['neutral-grip-pulldown', 'single-arm-pulldown', 'lat-pulldown', 'kneeling-single-arm-pulldown'];
 const UPPER_BACK_ROW = ['chest-supported-db-row', 'seal-row', 'seated-cable-row'];
-const DIP_OR_PRESS = ['weighted-dip', 'machine-chest-press', 'db-bench-press'];
+const DIP_OR_PRESS = ['weighted-dip', 'machine-chest-press', 'low-incline-db-press'];
 const SINGLE_LEG = ['bulgarian-split-squat', 'db-walking-lunge', 'db-step-up', 'front-rack-reverse-lunge'];
 const QUAD_SECONDARY = ['hack-squat', 'leg-press', 'pendulum-squat'];
 const HAM_CURL = ['seated-leg-curl', 'lying-leg-curl', 'nordic-curl'];
@@ -106,13 +108,14 @@ const OFF_LOWER_SQUAT: DayTemplate = {
   slots: [
     { id: 'a', candidates: ['back-squat'], role: 'primary', scheme: 'strength', priority: 1 },
     { id: 'b', candidates: SINGLE_LEG, role: 'secondary', scheme: 'hypertrophy', priority: 2, rotate: true, tempo: '3010' },
-    { id: 'c1', candidates: HAM_CURL, role: 'accessory', scheme: 'hypertrophy', priority: 3, group: 'C', rotate: true },
-    { id: 'c2', candidates: ['leg-extension', 'reverse-nordic'], role: 'accessory', scheme: 'hypertrophy', priority: 3, group: 'C', rotate: true },
-    { id: 'd1', candidates: CALF, role: 'accessory', scheme: 'hypertrophy', priority: 4, group: 'D', rotate: true },
-    { id: 'd2', candidates: LATERALS_B.slice().reverse(), role: 'weak-point', scheme: 'hypertrophy', priority: 3, group: 'D', rotate: true, weakPoint: 'shoulders' },
-    { id: 'd3', candidates: CORE, role: 'accessory', scheme: 'hypertrophy', priority: 4, group: 'D', rotate: true },
+    // Finisher: the leg isolations back-to-back as one quick giant set (more likely to get done).
+    { id: 'c1', candidates: HAM_CURL, role: 'accessory', scheme: 'hypertrophy', priority: 3, group: 'C', groupName: 'Finisher', rotate: true },
+    { id: 'c2', candidates: ['leg-extension', 'reverse-nordic'], role: 'accessory', scheme: 'hypertrophy', priority: 3, group: 'C', groupName: 'Finisher', rotate: true },
+    { id: 'd1', candidates: CALF, role: 'accessory', scheme: 'hypertrophy', priority: 4, group: 'C', groupName: 'Finisher', rotate: true },
+    { id: 'd3', candidates: CORE, role: 'accessory', scheme: 'hypertrophy', priority: 4, group: 'C', groupName: 'Finisher', rotate: true },
     // Lower days carry no conditioning off-season: spare time goes to fast-recovering delts.
-    { id: 'e', candidates: REAR_A, role: 'weak-point', scheme: 'hypertrophy', priority: 3, rotate: true, weakPoint: 'shoulders' },
+    { id: 'd2', candidates: LATERALS_B.slice().reverse(), role: 'weak-point', scheme: 'hypertrophy', priority: 3, group: 'D', rotate: true, weakPoint: 'shoulders' },
+    { id: 'e', candidates: REAR_A, role: 'weak-point', scheme: 'hypertrophy', priority: 3, group: 'D', rotate: true, weakPoint: 'shoulders' },
   ],
 };
 
@@ -142,10 +145,10 @@ const OFF_LOWER_HINGE: DayTemplate = {
     { id: 'a', candidates: ['deadlift'], role: 'primary', scheme: 'strength', priority: 1 },
     { id: 'b1', candidates: QUAD_SECONDARY, role: 'secondary', scheme: 'hypertrophy', priority: 2, group: 'B', rotate: true, tempo: '3110' },
     { id: 'b2', candidates: GLUTE, role: 'accessory', scheme: 'hypertrophy', priority: 3, group: 'B', rotate: true },
-    { id: 'c1', candidates: HAM_CURL.slice().reverse(), role: 'accessory', scheme: 'hypertrophy', priority: 3, group: 'C', rotate: true },
-    { id: 'c2', candidates: REAR_B.slice().reverse(), role: 'weak-point', scheme: 'hypertrophy', priority: 3, group: 'C', rotate: true, weakPoint: 'shoulders' },
-    { id: 'c3', candidates: ['toes-to-bar', 'ghd-sit-up', 'ab-wheel'], role: 'accessory', scheme: 'hypertrophy', priority: 4, group: 'C', rotate: true },
-    { id: 'd', candidates: LATERALS_C.slice().reverse(), role: 'weak-point', scheme: 'hypertrophy', priority: 3, rotate: true, weakPoint: 'shoulders' },
+    { id: 'c1', candidates: HAM_CURL.slice().reverse(), role: 'accessory', scheme: 'hypertrophy', priority: 3, group: 'C', groupName: 'Finisher', rotate: true },
+    { id: 'c3', candidates: ['toes-to-bar', 'ghd-sit-up', 'ab-wheel'], role: 'accessory', scheme: 'hypertrophy', priority: 4, group: 'C', groupName: 'Finisher', rotate: true },
+    { id: 'c2', candidates: REAR_B.slice().reverse(), role: 'weak-point', scheme: 'hypertrophy', priority: 3, group: 'D', rotate: true, weakPoint: 'shoulders' },
+    { id: 'd', candidates: LATERALS_C.slice().reverse(), role: 'weak-point', scheme: 'hypertrophy', priority: 3, group: 'D', rotate: true, weakPoint: 'shoulders' },
   ],
 };
 

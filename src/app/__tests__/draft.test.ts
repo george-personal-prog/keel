@@ -13,6 +13,8 @@ import {
   setLoad,
   skipConditioning,
   skipExercise,
+  skippedLastTime,
+  trimToSets,
   suggestedLoad,
   targetSplitOf,
   updateSet,
@@ -145,6 +147,25 @@ describe('draft session', () => {
     expect(nextFocus(updateSet(d, b1, 0, { done: true }), b1, 0)).toEqual({ exIdx: b1, setIdx: 1 });
     // undo restores it
     expect(afterSet(skipExercise(d, b2, false), b1, 0)).toEqual({ kind: 'partner', label: 'B2' });
+  });
+
+  it('"just 1 set" keeps one set (and any already done)', () => {
+    let d = draftFor();
+    const i = d.exercises.findIndex((e) => e.sets.length >= 3);
+    expect(trimToSets(d, i, 1).exercises[i].sets).toHaveLength(1);
+    d = updateSet(d, i, 0, { done: true });
+    d = updateSet(d, i, 1, { done: true });
+    expect(trimToSets(d, i, 1).exercises[i].sets).toHaveLength(2);
+  });
+
+  it('knows when a movement was skipped on the same day type last time', () => {
+    const sessions = [
+      { id: 'a', date: '2026-11-17', sessionNumber: 1, dayTypeId: 'off-lower-squat', phase: 'hypertrophy', deload: false, partial: false, exercises: [], skippedMovements: ['lying-leg-curl'] },
+      { id: 'b', date: '2026-11-20', sessionNumber: 2, dayTypeId: 'off-upper-pull', phase: 'hypertrophy', deload: false, partial: false, exercises: [] },
+    ] as Parameters<typeof skippedLastTime>[0];
+    expect(skippedLastTime(sessions, 'off-lower-squat', 'lying-leg-curl', '2026-11-24')).toBe(true);
+    expect(skippedLastTime(sessions, 'off-lower-squat', 'leg-extension', '2026-11-24')).toBe(false);
+    expect(skippedLastTime(sessions, 'off-upper-pull', 'lying-leg-curl', '2026-11-24')).toBe(false);
   });
 
   it('extra sets can be added', () => {

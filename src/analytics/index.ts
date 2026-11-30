@@ -3,7 +3,7 @@
  * is either something the user logged or a simple, documented calculation on it.
  */
 
-import { bestSetE1rm, BENCHMARKS, getMovement, type History, type LoggedConditioning, type Muscle, type SessionLog, type SkipReason } from '../engine';
+import { bestSetE1rm, BENCHMARKS, historicMovement, type History, type LoggedConditioning, type Muscle, type SessionLog, type SkipReason } from '../engine';
 import { addSets, type MuscleSets } from '../engine/volume';
 import { addDays, daysBetween, parseDate } from '../engine/util';
 
@@ -78,7 +78,7 @@ export function bestMakeSeries(history: History, movementId: string): E1rmPoint[
 }
 
 export function liftSeries(history: History, movementId: string): { points: E1rmPoint[]; metric: 'e1rm' | 'best-make' } {
-  const oly = getMovement(movementId).tags.includes('olympic');
+  const oly = historicMovement(movementId).tags.includes('olympic');
   return oly ? { points: bestMakeSeries(history, movementId), metric: 'best-make' } : { points: e1rmSeries(history, movementId), metric: 'e1rm' };
 }
 
@@ -368,7 +368,7 @@ export function blockSummaries(history: History): BlockSummary[] {
       const liftChanges = MAIN_LIFTS.filter((id) => ids.has(id))
         .map((id) => {
           const pts = e1rmSeries({ sessions: ss, skips: [] }, id);
-          return pts.length >= 2 ? { movementId: id, name: getMovement(id).name, from: pts[0].e1rm, to: pts[pts.length - 1].e1rm } : undefined;
+          return pts.length >= 2 ? { movementId: id, name: historicMovement(id).name, from: pts[0].e1rm, to: pts[pts.length - 1].e1rm } : undefined;
         })
         .filter((x): x is NonNullable<typeof x> => !!x);
       const m: MuscleSets = {};

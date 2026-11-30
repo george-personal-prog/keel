@@ -69,6 +69,17 @@ function withPlates(ctx: ProgressionContext, set: PrescribedSet): PrescribedSet 
   return { ...set, platesPerSide: platesPerSide(set.loadKg, barKgFor(ctx.movement, eq), eq.platesKg) };
 }
 
+/** Most frequent load (ties → the lighter); null when no loads were logged. */
+export function modalLoad(loads: number[]): number | null {
+  if (!loads.length) return null;
+  const counts = new Map<number, number>();
+  for (const l of loads) counts.set(l, (counts.get(l) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+}
+
+/** Calibration self-ratings run optimistic: the first block starts this much under them. */
+export const CALIBRATION_CAUTION = 0.95;
+
 function topSetOf(e: Exposure): LoggedSet | undefined {
   const ws = workSets(e.exercise).filter((s) => s.loadKg != null);
   return ws.find((s) => s.kind === 'top') ?? ws.reduce<LoggedSet | undefined>((b, s) => (!b || (s.loadKg ?? 0) > (b.loadKg ?? 0) ? s : b), undefined);
@@ -134,6 +145,8 @@ export function prescribeStrength(ctx: ProgressionContext): ProgressionResult {
   const base = loadFor(est.e1rm, dose.topReps, targetRir);
   const last = est.source === 'history' ? exposures(history, movement.id)[0] : undefined;
   const lastTop = last ? topSetOf(last) : undefined;
+  // First exposure after calibration: trust the calibration a little less.
+  const afterCalibration = !!last && last.exercise.sets.some((x) => x.kind === 'calibration') && exposures(history, movement.id).length === 1;
 
   let raw = base;
   let why: string;
@@ -167,10 +180,10 @@ export function prescribeStrength(ctx: ProgressionContext): ProgressionResult {
       why =
         a <= r0 - 2
           ? `Missed reps last time (${a}/${r0}) → reduce ~5%.`
-          : `Missed a rep last time (${a}/${r0}) → hold.`;
+          : `Missed a rep last time (${a}/${r0}) → ${raw < prevEq - 1 ? 'a little lighter' : 'hold'}.`;
     } else {
       raw = Math.min(base, prevEq);
-      why = `Last top set was harder than planned (RIR ${k} vs ${t0}) → hold.`;
+      why = `Last top set was harder than planned (RIR ${k} vs ${t0}) → ${raw < prevEq - 1 ? 'a little lighter' : 'hold'}.`;
     }
   } else if (est.source === 'anchor') {
     why = `Estimated from ${getMovement(est.anchorId!).name} e1RM × ${est.ratio!.toFixed(2)} → conservative start.`;
@@ -178,6 +191,10 @@ export function prescribeStrength(ctx: ProgressionContext): ProgressionResult {
     why = `${dose.topReps} @ RIR ${targetRir} from rolling e1RM ${fmtKg(Math.round(est.e1rm))}.`;
   }
 
+  if (afterCalibration) {
+    raw = Math.min(raw, base) * CALIBRATION_CAUTION;
+    why = `First week after calibration: ${dose.topReps} @ RIR ${targetRir}, set 5% under your calibration estimate (self-ratings there tend to run optimistic).`;
+  }
   let top = finalLoad(ctx, raw);
   // A success at the same scheme must actually move the bar.
   if (
@@ -299,13 +316,21 @@ export function prescribeHypertrophy(ctx: ProgressionContext): ProgressionResult
   const ws = workSets(last.exercise);
   const t0 = ws[0]?.targetRir ?? targetRir;
   const loads = ws.map((s) => s.loadKg).filter((x): x is number => x != null);
-  const lastLoad = loads.length ? Math.max(...loads) : null;
+  // The working load is the one used for most sets (ties → the lighter), not a one-off heavy set.
+  const lastLoad = modalLoad(loads);
   const atLoad = lastLoad == null ? ws : ws.filter((s) => s.loadKg === lastLoad);
   const prevRange = last.exercise.repRange ?? range;
   const topHi = prevRange[1];
+  const fromCalibration = last.exercise.sets.some((s) => s.kind === 'calibration');
   const allTop = atLoad.length > 0 && atLoad.every((s) => s.reps >= topHi && (s.rir ?? t0) >= t0);
-  const easy = allTop && atLoad.every((s) => (s.rir ?? t0) >= t0 + 2);
-  const belowFloor = (atLoad[0]?.reps ?? lo) < prevRange[0];
+  // A one-off "find a load" set is too unreliable to justify a double jump.
+  const easy = !fromCalibration && allTop && atLoad.every((s) => (s.rir ?? t0) >= t0 + 2);
+  const meanReps = atLoad.length ? atLoad.reduce((a, s) => a + s.reps, 0) / atLoad.length : lo;
+  const belowFloor = (atLoad[0]?.reps ?? lo) < prevRange[0] || meanReps < prevRange[0];
+  const rated = atLoad.filter((s) => s.rir != null);
+  const meanRir = rated.length ? rated.reduce((a, s) => a + (s.rir ?? 0), 0) / rated.length : t0;
+  // 2+ RIR harder than planned on average: the load is too heavy, not just a bad day.
+  const overshot = rated.length > 0 && meanRir <= t0 - 2;
   const muchHarder = atLoad.some((s) => s.rir != null && s.rir < t0 - 1);
 
   // ---------------- bodyweight (unloaded): progress reps, then the variation
@@ -348,6 +373,10 @@ export function prescribeHypertrophy(ctx: ProgressionContext): ProgressionResult
     raw = Math.min(stepLoad(lastLoad, movement, eq, -1), lastLoad * 0.95);
     targets = [lo + 1];
     why = `Fell below ${prevRange[0]} reps last time (${lastStr}) → drop the load.`;
+  } else if (overshot) {
+    raw = stepLoad(lastLoad, movement, eq, -1);
+    targets = atLoad.map((s) => Math.min(hi, Math.max(lo, s.reps)));
+    why = `Last time averaged RIR ${Number(meanRir.toFixed(1))} against a target of ${t0} → one step lighter so the reps land where planned.`;
   } else {
     raw = lastLoad;
     targets = atLoad.map((s) => Math.min(hi, Math.max(lo, s.reps + (muchHarder ? 0 : 1))));
@@ -359,7 +388,7 @@ export function prescribeHypertrophy(ctx: ProgressionContext): ProgressionResult
   // Rounding happens on the raw value; never let rounding turn an increase into a hold.
   let load = roundLoad(raw * mods.loadFactor, movement, eq, mods.loadFactor < 1 ? 'down' : 'nearest');
   if (load != null && mods.loadFactor === 1 && (easy || allTop) && load <= lastLoad) load = stepLoad(lastLoad, movement, eq, 1);
-  if (load != null && mods.loadFactor === 1 && belowFloor && load >= lastLoad) load = stepLoad(lastLoad, movement, eq, -1);
+  if (load != null && mods.loadFactor === 1 && (belowFloor || overshot) && load >= lastLoad) load = stepLoad(lastLoad, movement, eq, -1);
 
   if (phase === 'deload') {
     return {

@@ -116,6 +116,22 @@ export function skipExercise(d: Draft, exIdx: number, skipped: boolean): Draft {
   return mapExercise(d, exIdx, (e) => ({ ...e, skipped }));
 }
 
+/** Keep only the first `n` sets (never removing done ones): the "just one set" option. */
+export function trimToSets(d: Draft, exIdx: number, n: number): Draft {
+  return mapExercise(d, exIdx, (e) => {
+    const keep = Math.max(n, e.sets.filter((s) => s.done).length);
+    return { ...e, sets: e.sets.slice(0, keep), skipped: false };
+  });
+}
+
+/** Was this movement skipped the last time this day type was trained? */
+export function skippedLastTime(sessions: SessionLog[], dayTypeId: string, movementId: string, before: string): boolean {
+  const prev = sessions
+    .filter((s) => s.dayTypeId === dayTypeId && s.date < before)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.sessionNumber - a.sessionNumber)[0];
+  return !!prev?.skippedMovements?.includes(movementId);
+}
+
 export function skipConditioning(d: Draft, skipped: boolean): Draft {
   return d.conditioning ? { ...d, conditioning: { ...d.conditioning, skipped, done: skipped ? false : d.conditioning.done } } : d;
 }

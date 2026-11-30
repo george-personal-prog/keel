@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { liftSeries, repPRs, trackedLifts, trendPerWeek, weeklyVolume } from '../../analytics';
-import { getMovement, type Muscle } from '../../engine';
+import { historicMovement, type Muscle } from '../../engine';
 import { kg, shortDate } from '../../app/format';
 import type { AppData } from '../../data/store';
 import { Card } from '../../ui/components';
@@ -42,7 +42,7 @@ export function StrengthView({ data, today }: { data: AppData; today: string }) 
               setLift(id);
             }}
           >
-            {getMovement(id).name}
+            {historicMovement(id).name}
           </button>
         ))}
       </div>
@@ -60,7 +60,7 @@ export function StrengthView({ data, today }: { data: AppData; today: string }) 
         </div>
         <div style={{ marginTop: 'var(--s5)' }}>
           <LineChart
-            label={`${getMovement(current).name} ${series.metric === 'e1rm' ? 'estimated 1RM' : 'best make'}`}
+            label={`${historicMovement(current).name} ${series.metric === 'e1rm' ? 'estimated 1RM' : 'best make'}`}
             format={(v) => `${Math.round(v)}`}
             points={pts.map((p) => ({ date: p.date, y: p.e1rm, highlight: p.pr, detail: `${kg(p.load)} kg × ${p.reps}${p.rir != null ? ` @ RIR ${p.rir === 4 ? '4+' : p.rir}` : ''}` }))}
           />

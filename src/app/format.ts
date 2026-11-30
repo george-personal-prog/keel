@@ -1,4 +1,4 @@
-import { getMovement, type ExercisePrescription, type PrescribedSet, type WodComponent, type WodPrescription } from '../engine';
+import { historicMovement, type ExercisePrescription, type PrescribedSet, type WodComponent, type WodPrescription } from '../engine';
 
 export function kg(v: number | null | undefined): string {
   if (v == null) return '—';
@@ -49,7 +49,7 @@ export function exerciseSummary(e: ExercisePrescription): { scheme: string; load
 }
 
 export function componentText(c: WodComponent): string {
-  const name = getMovement(c.movementId).name;
+  const name = historicMovement(c.movementId).name;
   const qty = c.calories != null ? `${c.calories} cal` : c.metres != null ? `${c.metres} m` : c.reps != null ? `${c.reps}` : '';
   const load = c.loadKg != null ? ` · ${kg(c.loadKg)} kg` : '';
   return `${qty ? qty + ' ' : ''}${name}${load}`;

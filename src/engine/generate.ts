@@ -183,6 +183,7 @@ export function prescribeNextSession(input: EngineInput): SessionPrescription {
       role: slot.role,
       label,
       group,
+      ...(group && slot.groupName ? { groupName: slot.groupName } : {}),
       sets,
       restSec: restFor(base),
       tempo: useTempo && slot.scheme === 'hypertrophy' ? slot.tempo : undefined,

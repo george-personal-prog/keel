@@ -1,4 +1,4 @@
-import { bestSetE1rm, getMovement, type History, type SessionLog } from '../engine';
+import { bestSetE1rm, historicMovement, type History, type SessionLog } from '../engine';
 import { kg } from '../app/format';
 
 export interface ExerciseHighlight {
@@ -19,7 +19,7 @@ export function highlights(session: SessionLog, history: History): ExerciseHighl
     const top = ex.sets.reduce((b, s) => ((s.loadKg ?? 0) > (b.loadKg ?? 0) ? s : b), ex.sets[0]);
     return {
       movementId: ex.movementId,
-      name: getMovement(ex.movementId).name,
+      name: historicMovement(ex.movementId).name,
       best: top.loadKg != null ? `${kg(top.loadKg)} kg × ${top.reps}` : `${top.reps} reps`,
       e1rm: e1,
       prevBest: prev,

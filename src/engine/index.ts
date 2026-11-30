@@ -4,7 +4,7 @@ export * from './types';
 export { DEFAULT_SETTINGS } from './defaults';
 export { prescribeNextSession, currentDay } from './generate';
 export { createInitialState, completeSession, changeTrack, swapExercise, declineDeload, migrateState } from './state';
-export { MOVEMENTS, getMovement, swapOptions } from './movements/library';
+export { MOVEMENTS, getMovement, historicMovement, swapOptions } from './movements/library';
 export { checkRestriction } from './movements/restrictions';
 export { BENCHMARKS } from './conditioning';
 export { e1rm, bestSetE1rm } from './e1rm';

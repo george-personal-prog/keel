@@ -3,7 +3,7 @@ import { prescribeNextSession } from '../generate';
 import { splitFor, VO2_PLAN } from '../templates';
 import type { History, LoggedConditioning } from '../types';
 import { addDays } from '../util';
-import { chooseProtocol, maxHr, powerTarget, prescribeVo2, protocolMinutes, VO2_PROTOCOLS, type Vo2Context } from '../vo2';
+import { chooseProtocol, estimatedMaxHr, maxHr, powerTarget, prescribeVo2, protocolMinutes, underZone, VO2_PROTOCOLS, type Vo2Context } from '../vo2';
 import { athlete, emptyHistory, input, log, settings, simulate } from './helpers';
 
 function vo2Log(date: string, wodId: string, splits: number[], extra: Partial<LoggedConditioning> = {}) {
@@ -113,6 +113,29 @@ describe('Norwegian 4×4: progression', () => {
     const h = hist(vo2Log('2026-01-01', 'vo2:4x4', [200, 200, 200, 200], { targetSplit: 200, hr: { max: 188 } }));
     expect(powerTarget(h, 188, P4, false).watts).toBe(205); // 188 is just the highest seen
     expect(powerTarget(h, 190, P4, true).watts).toBe(200); // 188/190 = 99% → too hot
+  });
+
+  it('age estimate: 29 → 188 bpm, zone 160–179; used when higher than anything logged', () => {
+    expect(estimatedMaxHr(29)).toBe(188);
+    expect(maxHr({ ...settings, ageYears: 29 }, hist(vo2Log('2026-01-01', 'vo2:4x4', [200], { hr: { max: 175 } })))).toBe(188);
+    const w = prescribeVo2({ dose: 'full', phase: 'calibration', weekInBlock: 1, history: emptyHistory(), settings: { ...settings, ageYears: 29 }, mode: 'calibration' });
+    expect(w.target).toMatch(/HR 160–179 bpm/);
+  });
+
+  it('owner data: 3×4 with only 3 of 12 work minutes in zones 4–5 → under zone', () => {
+    const c = vo2Log('2026-11-25', 'vo2:3x4', [539, 539, 539], { hr: { avg: 136, max: 156, zonesSec: [120, 360, 480, 180, 0] } }).conditioning!;
+    expect(underZone(c, 3)).toEqual({ under: true, minutes: 3, of: 12 });
+    const t = powerTarget(hist(vo2Log('2026-11-25', 'vo2:3x4', [539, 539, 539], { hr: { avg: 136, max: 156, zonesSec: [120, 360, 480, 180, 0] } })), 188, VO2_PROTOCOLS['3x4'], false);
+    expect(t.watts).toBe(565);
+    expect(t.why).toMatch(/only 3 of 12 work minutes in zones 4–5/);
+    // no watts logged: coach on resistance
+    const nt = powerTarget(hist(vo2Log('2026-11-25', 'vo2:3x4', [], { hr: { zonesSec: [120, 360, 480, 180, 0] } })), 188, VO2_PROTOCOLS['3x4'], false);
+    expect(nt.why).toMatch(/add resistance/);
+  });
+
+  it('owner data: 2×4 with 6 of 8 work minutes in zone 4 is in the zone', () => {
+    const c = vo2Log('2026-11-23', 'vo2:2x4', [], { hr: { avg: 146, max: 162, zonesSec: [0, 120, 300, 360, 0] } }).conditioning!;
+    expect(underZone(c, 2).under).toBe(false);
   });
 
   it('max HR: setting, else highest logged, else 190', () => {

@@ -78,8 +78,8 @@ describe('other implements', () => {
   });
 
   it('plate-loaded implements step by a pair of the smallest plates', () => {
-    expect(roundLoad(41, getMovement('landmine-press'), eq)).toBe(40);
-    expect(roundLoad(41.3, getMovement('landmine-press'), eq)).toBe(42.5);
+    expect(roundLoad(41, getMovement('machine-row'), eq)).toBe(40);
+    expect(roundLoad(41.3, getMovement('machine-row'), eq)).toBe(42.5);
   });
 
   it('bodyweight / erg movements have no load', () => {

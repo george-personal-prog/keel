@@ -272,6 +272,14 @@ export function findMovement(id: string): Movement | undefined {
   return BY_ID.get(id);
 }
 
+/**
+ * For displaying history: logs can contain movements that are no longer programmable
+ * (e.g. later restricted). Falls back to the raw definition, then to a stub; never throws.
+ */
+export function historicMovement(id: string): Movement {
+  return BY_ID.get(id) ?? RAW_MOVEMENTS.find((m) => m.id === id) ?? { id, name: id, pattern: 'core', loadType: 'none', muscles: {}, tags: [] };
+}
+
 export function hasMovement(id: string): boolean {
   return BY_ID.has(id);
 }

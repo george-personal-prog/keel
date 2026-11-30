@@ -116,6 +116,14 @@ describe('strength: top set + back-offs from rolling e1RM', () => {
     expect(r.sets[0].loadKg).toBe(112.5);
   });
 
+  it('first exposure after calibration starts 5% under the calibration estimate', () => {
+    const h = hist({ date: '2026-01-01', movementId: 'incline-bench-press', sets: [{ kind: 'calibration', loadKg: 65, reps: 5, rir: 2, targetReps: 5, targetRir: 2 }] });
+    const r = prescribeStrength(ctx('incline-bench-press', h));
+    // 65×5@2 → e1RM 80.3; 6 @ RIR 3 → 61.8; ×0.95 → 58.7 → 57.5 or 60 after rounding, never above 60
+    expect(r.sets[0].loadKg!).toBeLessThanOrEqual(60);
+    expect(r.why).toMatch(/5% under your calibration estimate/);
+  });
+
   it('applies re-entry load factors by rounding down', () => {
     const h = hist({ date: '2026-01-08', movementId: 'back-squat', sets: [top(120, 6, 3)] });
     const r = prescribeStrength({ ...ctx('back-squat', h), mods: { ...NO_MODS, loadFactor: 0.9 } });
@@ -157,11 +165,35 @@ describe('hypertrophy: double progression', () => {
     expect(r.sets.slice(0, 3).map((s) => s.reps)).toEqual([16, 15, 14]);
   });
 
-  it('much harder than planned → repeat, no added reps', () => {
-    const h = hist({ date: '2026-01-01', movementId: 'db-lateral-raise', sets: [w(12, 15, 1), w(12, 14, 0)], repRange: [12, 20], scheme: 'hypertrophy' });
+  it('one set harder than planned → repeat, no added reps', () => {
+    const h = hist({ date: '2026-01-01', movementId: 'db-lateral-raise', sets: [w(12, 15, 2), w(12, 14, 1)], repRange: [12, 20], scheme: 'hypertrophy' });
     const r = prescribeHypertrophy(ctx('db-lateral-raise', h, hyp));
-    expect(r.sets[0].reps).toBe(15);
+    expect(r.sets[0]).toMatchObject({ loadKg: 12, reps: 15 });
     expect(r.why).toMatch(/repeat/);
+  });
+
+  it('2+ RIR harder than planned on average → one step lighter (owner data: 7.5 kg × 11, 9 @ RIR 0 vs 3)', () => {
+    const h = hist({ date: '2026-01-01', movementId: 'cable-lateral-raise', sets: [w(7.5, 13, 0), w(7.5, 12, 0)], repRange: [12, 20], scheme: 'hypertrophy' });
+    const r = prescribeHypertrophy(ctx('cable-lateral-raise', h, hyp));
+    expect(r.sets[0].loadKg).toBe(5);
+    expect(r.why).toMatch(/averaged RIR 0 against a target of 3/);
+  });
+
+  it('mean reps below the range also drops, not just the first set (owner data: DB bench 28 × 8, 5)', () => {
+    const h = hist({ date: '2026-01-01', movementId: 'incline-db-press', sets: [w(28, 8, 2), w(28, 5, 2)], repRange: [8, 12], scheme: 'hypertrophy' });
+    expect(prescribeHypertrophy(ctx('incline-db-press', h, { ...hyp, role: 'secondary' })).sets[0].loadKg).toBe(26);
+  });
+
+  it('the working load is the most-used one, not a one-off heavy set (owner data: pull-ups +10 × 4, then BW × 5, 5)', () => {
+    const h = hist({ date: '2026-01-01', movementId: 'weighted-pull-up', sets: [w(10, 4, 2), w(0, 5, 1), w(0, 5, 2)], repRange: [5, 8], scheme: 'hypertrophy' });
+    const r = prescribeHypertrophy(ctx('weighted-pull-up', h, { ...hyp, repRange: [5, 8] }));
+    expect(r.sets[0].loadKg).toBe(0); // bodyweight, not +7.5 kg
+    expect([5, 6]).toContain(r.sets[0].reps);
+  });
+
+  it('no double jump straight off a calibration set (owner data: lunge 24 × 12 @ "4+")', () => {
+    const h = hist({ date: '2026-01-01', movementId: 'db-walking-lunge', sets: [{ kind: 'calibration', loadKg: 24, reps: 12, rir: 4, targetRir: 2 }], repRange: [8, 12], scheme: 'hypertrophy' });
+    expect(prescribeHypertrophy(ctx('db-walking-lunge', h, { ...hyp, role: 'secondary' })).sets[0].loadKg).toBe(26);
   });
 
   it('fell below the bottom of the range → drop a step', () => {

@@ -161,8 +161,10 @@ export interface Settings {
   /** Warm-up style: ramp sets of the first lift, or a short general prep. */
   warmupStyle: 'ramp' | 'general';
   bodyweightKg?: number;
-  /** Max heart rate (bpm). Unset: the highest max HR logged, else 190. */
+  /** Max heart rate (bpm). Unset: estimated from age (Tanaka) or the highest logged, else 190. */
   maxHrBpm?: number;
+  /** Age in years, for the max-HR estimate (208 − 0.7 × age). */
+  ageYears?: number;
   /** Planned training weekdays (0 = Sun … 6 = Sat). Unset: no fixed days. */
   trainingDays?: number[];
 }
@@ -212,6 +214,8 @@ export interface ExercisePrescription {
   label: string;
   /** Superset group letter shared by its members; undefined = straight sets. */
   group?: string;
+  /** Display name of the group ("Finisher"); default Superset / Giant set. */
+  groupName?: string;
   sets: PrescribedSet[];
   restSec: number;
   tempo?: string;

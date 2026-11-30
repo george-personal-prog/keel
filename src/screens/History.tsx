@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { DAY_TEMPLATES, getMovement, type SessionLog } from '../engine';
+import { DAY_TEMPLATES, historicMovement, type SessionLog } from '../engine';
 import { kg, mmss, PHASE_LABEL, shortDate } from '../app/format';
 import { updateSessionNotes, type AppData } from '../data/store';
 import { Capsule, Card, Sheet } from '../ui/components';
@@ -129,7 +129,7 @@ function SessionDetail({ s }: { s: SessionLog }) {
       </div>
       {s.exercises.map((ex, i) => (
         <div key={i} className="hist-ex">
-          <b>{getMovement(ex.movementId).name}</b>
+          <b>{historicMovement(ex.movementId).name}</b>
           <div className="hist-sets num">
             {ex.sets.map((x, j) => (
               <span key={j}>

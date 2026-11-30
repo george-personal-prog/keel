@@ -63,10 +63,30 @@ export function protocolMinutes(p: Vo2Protocol, dose: Vo2Dose): number {
   return Math.round(WARMUP_MIN[dose] + (p.reps * p.workSec + (p.reps - 1) * p.restSec) / 60 + COOLDOWN_MIN);
 }
 
+/** Tanaka et al. (2001): HRmax ≈ 208 − 0.7 × age. */
+export function estimatedMaxHr(age: number): number {
+  return Math.round(208 - 0.7 * age);
+}
+
+/** Max HR: the entered value; else the higher of the age estimate and the highest logged; else 190. */
 export function maxHr(settings: Settings, history: History): number {
   if (settings.maxHrBpm) return settings.maxHrBpm;
   const seen = history.sessions.map((s) => s.conditioning?.hr?.max ?? 0).filter((x) => x > 120);
-  return seen.length ? Math.max(...seen) : 190;
+  const observed = seen.length ? Math.max(...seen) : 0;
+  const estimate = settings.ageYears ? estimatedMaxHr(settings.ageYears) : 0;
+  return Math.max(observed, estimate) || 190;
+}
+
+/**
+ * Did the work reps actually reach the zone? Uses logged Polar time-in-zones (zones 4–5 ≈ 80–100%
+ * of max): under half the work time there means the reps were too easy.
+ */
+export function underZone(c: LoggedConditioning, reps: number, workSec = 240): { under: boolean; minutes?: number; of?: number } {
+  const z = c.hr?.zonesSec;
+  if (!z || z.length < 5 || z.every((x) => !x)) return { under: false };
+  const hot = (z[3] ?? 0) + (z[4] ?? 0);
+  const work = reps * workSec;
+  return { under: hot < work * 0.5, minutes: Math.round(hot / 60), of: Math.round(work / 60) };
 }
 
 export function isVo2(c: { wodId: string }): boolean {
@@ -121,7 +141,11 @@ export function powerTarget(history: History, hrMax: number, next: Vo2Protocol, 
   }
   const splits = last.score.splits?.filter((x) => x > 0) ?? [];
   const peak = last.hr?.max;
+  const lastReps = Object.values(VO2_PROTOCOLS).find((p) => p.id === last.wodId)?.reps ?? splits.length ?? 4;
+  const zone = underZone(last, lastReps);
+  const zoneNote = zone.under ? `only ${zone.minutes} of ${zone.of} work minutes in zones 4–5` : '';
   if (!splits.length) {
+    if (zone.under) return { why: `Last time ${zoneNote}: add resistance so heart rate reaches the zone by minute 2 of each rep.` };
     if (last.feel === 'easy' || (peak && peak < hrMax * 0.88)) return { why: 'Last time was comfortable: add resistance so heart rate climbs above 90% by the end of each rep.' };
     if (last.feel === 'hard' || (hrMaxKnown && peak && peak > hrMax * 0.97)) return { why: 'Last time ran very hot: same resistance, settle into the zone rather than over it.' };
     return { why: 'Same resistance as last time; log average watts to get exact power targets.' };
@@ -132,7 +156,7 @@ export function powerTarget(history: History, hrMax: number, next: Vo2Protocol, 
   const fade = (splits[0] - splits[splits.length - 1]) / splits[0];
   const hit = prevTarget == null || splits.every((x) => x >= prevTarget * 0.98);
   const tooHot = hrMaxKnown && peak != null && peak > hrMax * 0.97;
-  const easy = last.feel === 'easy' || (peak != null && peak < hrMax * 0.88);
+  const easy = last.feel === 'easy' || (peak != null && peak < hrMax * 0.88) || zone.under;
   const hardTwice = last.feel === 'hard' && recent[1]?.feel === 'hard';
   const base = prevTarget != null ? Math.min(prevTarget, avg) : avg;
   const harderStep = isNewPeak(history, next);
@@ -149,7 +173,7 @@ export function powerTarget(history: History, hrMax: number, next: Vo2Protocol, 
   }
   if (easy) {
     const w = roundW(Math.max(avg, base) * 1.05);
-    return { watts: w, why: `Last time was comfortable (${Math.round(avg)} W) → +5%.` };
+    return { watts: w, why: zone.under ? `Last time ${zoneNote} at ${Math.round(avg)} W → +5%: push into the zone.` : `Last time was comfortable (${Math.round(avg)} W) → +5%.` };
   }
   const w = Math.max(roundW(avg * 1.025), roundW(avg) + 5);
   return { watts: w, why: `Held ${Math.round(avg)} W evenly → +2.5%.` };
